@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CleanBG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1eeea;--ink:#1b1714;--field:#fff;--line:#d9d3cc;--hint:#8a837b;--red:#e5322d;--ease:cubic-bezier(.2,.8,.2,1);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0c0b;--ink:#f1eeea;--field:#1a1715;--line:#34302c;--hint:#8f877f}}
+:root[data-theme="dark"]{--bg:#0e0c0b;--ink:#f1eeea;--field:#1a1715;--line:#34302c;--hint:#8f877f}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%}
+body{min-height:100%;margin:0;padding:32px 16px;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif}
+.app{display:grid;gap:24px;width:min(100%,680px)}
+.drop{display:grid;place-items:center;width:100%;min-height:200px;padding:24px;border:1.5px dashed var(--line);border-radius:24px;background:var(--field);color:var(--ink);font:700 18px "DM Sans",system-ui,sans-serif;text-align:center;cursor:pointer;transition:border-color .25s,box-shadow .25s,transform .25s var(--ease)}
+.drop:hover,.drop.over{border-color:var(--red)}
+.drop.over{box-shadow:0 0 0 4px rgba(229,50,45,.16)}
+.drop:active{transform:scale(.99)}
+.drop:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+input[type=file]{display:none}
+[hidden]{display:none!important}
+.box{margin:0;overflow:hidden;border-radius:24px;border:1.5px solid var(--line);background:var(--field);animation:rise .45s var(--ease)}
+.box img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain}
+.tr{background-color:var(--field);background-image:linear-gradient(45deg,rgba(128,128,128,.18) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.18) 75%),linear-gradient(45deg,rgba(128,128,128,.18) 25%,transparent 25%,transparent 75%,rgba(128,128,128,.18) 75%);background-size:24px 24px;background-position:0 0,12px 12px}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{height:56px;padding:0 28px;border:1.5px solid var(--red);border-radius:999px;background:var(--red);color:#fff;font:700 16px "DM Sans",system-ui,sans-serif;cursor:pointer;transition:background .25s,transform .25s,border-color .25s}
+.btn:hover{background:#cf2823}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:var(--field);color:var(--ink);border-color:var(--line)}
+.btn.alt:hover{border-color:var(--ink);background:var(--field)}
+.btn.sm{height:48px;padding:0 22px;font-size:15px}
+.status{margin:0;color:var(--red);font-size:15px;font-weight:600;text-align:center}
+.status.info{color:var(--hint)}
+.status:empty{display:none}
+.cmp{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cmp img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none}
+.cmp .top{position:absolute;inset:0;height:100%;object-fit:fill;clip-path:inset(0 50% 0 0)}
+.bar{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);cursor:ew-resize;outline:none}
+.bar::after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6'/%3E%3C/svg%3E") center/22px no-repeat;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.bar:focus-visible::after{outline:3px solid var(--ink);outline-offset:2px}
+#stage{display:block;width:100%;height:auto;touch-action:none;cursor:default}
+.gap{display:flex;align-items:center;gap:10px;color:var(--hint);font-size:14px;font-weight:600}
+.gap input{accent-color:var(--red);width:140px}
+.busy{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:20px;background:rgba(14,12,11,.74);color:#fff}
+.ring{position:relative;width:136px;height:136px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .bg{stroke:rgba(255,255,255,.2)}
+.ring .fg{stroke:var(--red);stroke-dasharray:326.73;stroke-dashoffset:326.73;transition:stroke-dashoffset .25s}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.busy p{margin:0;max-width:28ch;color:rgba(255,255,255,.82);font-size:15px;font-weight:600;text-align:center}
+#rw{position:relative;touch-action:none}#rw canvas{display:block;width:100%;height:auto}#ro{position:absolute;inset:0;opacity:.6;cursor:crosshair;touch-action:none}
+@media(max-width:420px){.btn{flex:1 1 100%}.btn.sm{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+  <label class="drop" id="drop" tabindex="0" role="button" aria-label="Upload and attach image">Upload &amp; Attach Image<input type="file" id="file" accept="image/*"></label>
+  <figure class="box" id="shot" hidden><img id="img" alt="Attached image"></figure>
+  <figure class="box tr cmp" id="cmp" hidden>
+    <img id="after" alt="Image with background removed">
+    <img id="before" class="top" alt="Original image">
+    <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Compare original and cleaned image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+  </figure>
+  <figure class="box tr" id="sw" hidden><canvas id="stage"></canvas></figure>
+  <figure class="box" id="rw" hidden><canvas id="rb"></canvas><canvas id="ro"></canvas></figure>
+  <p class="status" id="status" role="status"></p>
+  <div class="actions" id="tools2" hidden>
+    <button class="btn sm" id="mkeep" type="button">Keep</button>
+    <button class="btn alt sm" id="merase" type="button">Erase</button>
+    <label class="gap">Size<input type="range" id="brush" min="4" max="48" value="16" aria-label="Brush size"></label>
+    <button class="btn alt sm" id="rclear" type="button">Clear</button>
+    <button class="btn alt sm" id="rcancel" type="button">Cancel</button>
+    <button class="btn sm" id="rapply" type="button">Apply</button>
+  </div>
+  <div class="actions" id="tools" hidden>
+    <span class="actions" id="edit">
+      <button class="btn alt sm" id="del" type="button">Delete</button>
+      <button class="btn alt sm" id="reset" type="button">Reset</button>
+      <label class="gap">Merge<input type="range" id="gapr" min="1" max="40" value="6" aria-label="Merge nearby pieces"></label>
+    </span>
+    <button class="btn sm" id="lock" type="button">Lock</button>
+  </div>
+  <div class="actions" id="actions" hidden>
+    <button class="btn" id="clean" type="button">CleanBG</button>
+    <button class="btn alt" id="part" type="button">CleanBG By Part</button>
+    <button class="btn alt" id="refine" type="button" hidden>Refine</button>
+    <button class="btn" id="dl" type="button" hidden>Download CleanedBG</button>
+  </div>
+</main>
+<div class="busy" id="busy" hidden>
+  <div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="fg" cx="60" cy="60" r="52"/></svg><span id="pct">0%</span></div>
+  <p id="label">Loading</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let useSeeds=false,rfReady=false,file=null,srcUrl=null,cut=null,cutCv=null,view="orig",layers=[],sel=-1,locked=false,W=0,H=0;
+const stage=$("stage"),ctx=stage.getContext("2d");
+
+/* ---------- upload ---------- */
+function show(f){
+  if(!f||!f.type.startsWith("image/"))return;
+  if(srcUrl)URL.revokeObjectURL(srcUrl);
+  if(cut)URL.revokeObjectURL(cut.url);
+  cut=null;cutCv=null;layers=[];sel=-1;locked=false;useSeeds=false;rfReady=false;file=f;
+  srcUrl=URL.createObjectURL(f);$("img").src=srcUrl;
+  $("status").textContent="";$("actions").hidden=false;setView("orig");
+}
+function setView(v){
+  view=v;
+  $("shot").hidden=v!=="orig";$("cmp").hidden=v!=="cmp";$("sw").hidden=v!=="parts";$("tools").hidden=v!=="parts";
+  $("edit").hidden=locked;$("lock").textContent=locked?"Unlock":"Lock";
+  $("rw").hidden=v!=="refine";$("tools2").hidden=v!=="refine";$("refine").hidden=v!=="cmp";
+  $("clean").hidden=v==="cmp"||v==="refine";$("part").hidden=v==="parts"||v==="refine";
+  $("dl").hidden=!(v==="cmp"||(v==="parts"&&locked));
+}
+$("file").addEventListener("change",()=>{show($("file").files[0]);$("file").value=""});
+$("drop").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}});
+["dragenter","dragover"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over")}));
+["dragleave","drop"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.remove("over")}));
+$("drop").addEventListener("drop",e=>show(e.dataTransfer.files[0]));
+document.addEventListener("paste",e=>{const it=[...(e.clipboardData?e.clipboardData.items:[])].find(i=>i.type.startsWith("image/"));if(it)show(it.getAsFile())});
+
+/* ---------- progress ---------- */
+const busy={open(t){$("busy").hidden=false;this.set(0,t)},set(p,t){const v=Math.max(0,Math.min(100,p));$("fg").style.strokeDashoffset=326.73*(1-v/100);$("pct").textContent=Math.round(v)+"%";if(t)$("label").textContent=t},close(){$("busy").hidden=true}};
+
+/* ---------- CleanBG Engine: our own engine, no third-party models ----------
+   1. learn background colors from the image border (color mixture models)
+   2. GrabCut-style loop: learn subject + background models, re-score every pixel
+   3. edge-aware smoothing (guided filter) so the cut follows real edges
+   4. keep real objects, fill tiny holes, drop specks
+   5. alpha matting at full resolution (guided filter) for soft, clean edges */
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function box(src,w,h,r){
+  const t=new Float32Array(w*h),o=new Float32Array(w*h),c=new Float64Array(Math.max(w,h)+1);
+  for(let y=0;y<h;y++){const row=y*w;for(let x=0;x<w;x++)c[x+1]=c[x]+src[row+x];for(let x=0;x<w;x++){const a=Math.max(0,x-r),b=Math.min(w,x+r+1);t[row+x]=(c[b]-c[a])/(b-a)}}
+  for(let x=0;x<w;x++){for(let y=0;y<h;y++)c[y+1]=c[y]+t[y*w+x];for(let y=0;y<h;y++){const a=Math.max(0,y-r),b=Math.min(h,y+r+1);o[y*w+x]=(c[b]-c[a])/(b-a)}}
+  return o;
+}
+function guided(I,p,w,h,r,eps){
+  const n=w*h,mI=box(I,w,h,r),mp=box(p,w,h,r),Ip=new Float32Array(n),II=new Float32Array(n);
+  for(let i=0;i<n;i++){Ip[i]=I[i]*p[i];II[i]=I[i]*I[i]}
+  const mIp=box(Ip,w,h,r),mII=box(II,w,h,r),a=Ip,b=II;
+  for(let i=0;i<n;i++){const v=mII[i]-mI[i]*mI[i],c=mIp[i]-mI[i]*mp[i],k=c/(v+eps);a[i]=k;b[i]=mp[i]-k*mI[i]}
+  const ma=box(a,w,h,r),mb=box(b,w,h,r),o=new Float32Array(n);
+  for(let i=0;i<n;i++)o[i]=ma[i]*I[i]+mb[i];
+  return o;
+}
+function fit(px,idx,K){
+  const s=idx.slice().sort((a,b)=>(px[a*3]+px[a*3+1]*2+px[a*3+2])-(px[b*3]+px[b*3+1]*2+px[b*3+2])),m=s.length,cen=[];
+  for(let k=0;k<K;k++){const i=s[Math.floor((k+.5)*m/K)]*3;cen.push([px[i],px[i+1],px[i+2]])}
+  const as=new Int32Array(m);
+  for(let it=0;it<8;it++){
+    const S=cen.map(()=>[0,0,0,0]);
+    for(let j=0;j<m;j++){const i=s[j]*3;let best=0,bd=1e18;
+      for(let k=0;k<K;k++){const c=cen[k],d=(px[i]-c[0])**2+(px[i+1]-c[1])**2+(px[i+2]-c[2])**2;if(d<bd){bd=d;best=k}}
+      as[j]=best;const q=S[best];q[0]+=px[i];q[1]+=px[i+1];q[2]+=px[i+2];q[3]++}
+    cen.forEach((c,k)=>{const q=S[k];if(q[3]){c[0]=q[0]/q[3];c[1]=q[1]/q[3];c[2]=q[2]/q[3]}});
+  }
+  const V=cen.map(()=>[0,0,0,0]);
+  for(let j=0;j<m;j++){const i=s[j]*3,k=as[j],c=cen[k],q=V[k];q[0]+=(px[i]-c[0])**2;q[1]+=(px[i+1]-c[1])**2;q[2]+=(px[i+2]-c[2])**2;q[3]++}
+  return cen.map((c,k)=>{const q=V[k],n=q[3]||1,v=[Math.max(30,q[0]/n),Math.max(30,q[1]/n),Math.max(30,q[2]/n)];
+    return{mu:c,iv:[1/v[0],1/v[1],1/v[2]],k:-Math.log((q[3]+1)/(m+K))+.5*Math.log(v[0]*v[1]*v[2])}});
+}
+function nll(M,px,i){
+  i*=3;let best=1e18;
+  for(let k=0;k<M.length;k++){const c=M[k],a=px[i]-c.mu[0],b=px[i+1]-c.mu[1],d=px[i+2]-c.mu[2],v=c.k+.5*(a*a*c.iv[0]+b*b*c.iv[1]+d*d*c.iv[2]);if(v<best)best=v}
+  return best;
+}
+function cc(m,w,h,v){
+  const lab=new Int32Array(w*h),ar=[0],tb=[0],st=new Int32Array(w*h);let nl=0;
+  for(let i=0;i<w*h;i++){
+    if(m[i]!==v||lab[i])continue;
+    nl++;let a=0,t=0,sp=0;lab[i]=nl;st[sp++]=i;
+    while(sp){const p=st[--sp],x=p%w,y=(p/w)|0;a++;if(!x||!y||x===w-1||y===h-1)t=1;
+      if(x>0&&m[p-1]===v&&!lab[p-1]){lab[p-1]=nl;st[sp++]=p-1}
+      if(x<w-1&&m[p+1]===v&&!lab[p+1]){lab[p+1]=nl;st[sp++]=p+1}
+      if(y>0&&m[p-w]===v&&!lab[p-w]){lab[p-w]=nl;st[sp++]=p-w}
+      if(y<h-1&&m[p+w]===v&&!lab[p+w]){lab[p+w]=nl;st[sp++]=p+w}}
+    ar[nl]=a;tb[nl]=t;
+  }
+  return{lab,ar,tb,nl};
+}
+const sub=(a,max)=>{const st=Math.max(1,Math.floor(a.length/max)),o=[];for(let i=0;i<a.length;i+=st)o.push(a[i]);return o};
+
+async function engine(f,seedCv){
+  busy.set(3,"Reading the image");
+  const bmp=await createImageBitmap(f),sc=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+  const FW=Math.max(8,Math.round(bmp.width*sc)),FH=Math.max(8,Math.round(bmp.height*sc));
+  const big=document.createElement("canvas");big.width=FW;big.height=FH;
+  const bx=big.getContext("2d",{willReadFrequently:true});bx.imageSmoothingQuality="high";bx.drawImage(bmp,0,0,FW,FH);
+  const ws=Math.min(1,640/Math.max(FW,FH)),w=Math.max(8,Math.round(FW*ws)),h=Math.max(8,Math.round(FH*ws)),n=w*h;
+  const sm=document.createElement("canvas");sm.width=w;sm.height=h;
+  const sx=sm.getContext("2d",{willReadFrequently:true});sx.imageSmoothingQuality="high";sx.drawImage(big,0,0,w,h);
+  const d=sx.getImageData(0,0,w,h).data,px=new Float32Array(n*3),g=new Float32Array(n);
+  for(let i=0;i<n;i++){px[i*3]=d[i*4];px[i*3+1]=d[i*4+1];px[i*3+2]=d[i*4+2];g[i]=(.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2])/255}
+  const bw=Math.max(3,Math.round(Math.min(w,h)*.03)),isB=new Uint8Array(n),bidx=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<bw||y<bw||x>=w-bw||y>=h-bw){isB[y*w+x]=1;bidx.push(y*w+x)}
+  /* optional hints painted by the user */
+  const sf=new Uint8Array(n),sb=new Uint8Array(n);let nf=0,nbs=0;
+  if(seedCv){const c2=document.createElement("canvas");c2.width=w;c2.height=h;const q=c2.getContext("2d",{willReadFrequently:true});q.imageSmoothingEnabled=false;q.drawImage(seedCv,0,0,w,h);const sd=q.getImageData(0,0,w,h).data;
+    for(let i=0;i<n;i++){if(sd[i*4+3]<128)continue;if(sd[i*4+1]>sd[i*4]){sf[i]=1;nf++}else{sb[i]=1;nbs++}}}
+  const hardB=nbs<20,isBg=i=>sb[i]||(hardB&&isB[i]);
+  /* background colors from the border (or from the erase strokes) */
+  let bsrc=bidx;if(!hardB){bsrc=[];for(let i=0;i<n;i++)if(sb[i])bsrc.push(i)}
+  const mb0=fit(px,sub(bsrc,6000),5),nb=new Float32Array(n);
+  for(let i=0;i<n;i++)nb[i]=nll(mb0,px,i);
+  const bs=bsrc.map(i=>nb[i]).sort((a,b)=>a-b),t0=bs[Math.floor(bs.length*.97)]+2;
+  let fgm=new Uint8Array(n);
+  if(nf>=20){const fl=[];for(let i=0;i<n;i++)if(sf[i])fl.push(i);const mf0=fit(px,sub(fl,6000),5);
+    for(let i=0;i<n;i++)fgm[i]=sf[i]?1:isBg(i)?0:nll(mf0,px,i)<nb[i]?1:0}
+  else for(let i=0;i<n;i++)fgm[i]=isBg(i)?0:nb[i]>t0?1:0;
+  const L=new Float32Array(n),r1=Math.max(2,Math.round(Math.min(w,h)/200));
+  /* GrabCut-style loop */
+  for(let it=0;it<4;it++){
+    busy.set(10+it*14,"Finding the subject");await tick();
+    const fi=[],bi=[];for(let i=0;i<n;i++)(fgm[i]?fi:bi).push(i);
+    if(fi.length<n*.003)throw new Error("no subject");
+    const mf=fit(px,sub(fi,8000),5),mk=fit(px,sub(bi,8000),5);
+    for(let i=0;i<n;i++)L[i]=sf[i]?12:isBg(i)?-12:Math.max(-12,Math.min(12,nll(mk,px,i)-nll(mf,px,i)));
+    const Ls=guided(g,L,w,h,r1,1e-3);
+    for(let i=0;i<n;i++)fgm[i]=sf[i]?1:isBg(i)?0:Ls[i]>0?1:0;
+  }
+  /* keep real objects, fill small holes */
+  busy.set(68,"Cleaning the mask");await tick();
+  const A=cc(fgm,w,h,1);let big1=0;for(let l=1;l<=A.nl;l++)big1=Math.max(big1,A.ar[l]);
+  if(big1<n*.003)throw new Error("no subject");
+  const keep=new Uint8Array(n),hs=new Uint8Array(A.nl+1);for(let i=0;i<n;i++)if(sf[i]&&A.lab[i])hs[A.lab[i]]=1;
+  for(let i=0;i<n;i++){const l=A.lab[i];if(l&&(A.ar[l]>=big1*.04||hs[l]))keep[i]=1}
+  const B=cc(keep,w,h,0);
+  for(let i=0;i<n;i++){const l=B.lab[i];if(l&&!B.tb[l]&&B.ar[l]<n*.01)keep[i]=1}
+  /* full-resolution matting */
+  busy.set(76,"Refining the edges");await tick();
+  const mc=document.createElement("canvas");mc.width=w;mc.height=h;
+  const mx=mc.getContext("2d"),mi=mx.createImageData(w,h);
+  for(let i=0;i<n;i++){const v=keep[i]?255:0;mi.data[i*4]=v;mi.data[i*4+1]=v;mi.data[i*4+2]=v;mi.data[i*4+3]=255}
+  mx.putImageData(mi,0,0);
+  const uc=document.createElement("canvas");uc.width=FW;uc.height=FH;
+  const ux=uc.getContext("2d",{willReadFrequently:true});ux.imageSmoothingQuality="high";ux.drawImage(mc,0,0,FW,FH);
+  const ud=ux.getImageData(0,0,FW,FH).data,fd=bx.getImageData(0,0,FW,FH),fdd=fd.data,N=FW*FH;
+  const G=new Float32Array(N),P=new Float32Array(N);
+  for(let i=0;i<N;i++){G[i]=(.299*fdd[i*4]+.587*fdd[i*4+1]+.114*fdd[i*4+2])/255;P[i]=ud[i*4]/255}
+  const rf=Math.max(3,Math.round(Math.max(FW,FH)/330)),rt=rf+1;
+  const Q=guided(G,P,FW,FH,rf,2e-4);await tick();
+  /* trimap: sure inside / sure outside, soft alpha only in a thin band at the edge */
+  const hm=new Uint8Array(N),inv=new Uint8Array(N);
+  for(let i=0;i<N;i++){hm[i]=P[i]>.5?1:0;inv[i]=1-hm[i]}
+  const di=dil(hm,FW,FH,rt),er=dil(inv,FW,FH,rt);
+  busy.set(92,"Finishing");await tick();
+  const wI=new Float32Array(N),cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N);
+  for(let i=0;i<N;i++){const k=er[i]?0:1;wI[i]=k;cr[i]=fdd[i*4]*k;cg[i]=fdd[i*4+1]*k;cb[i]=fdd[i*4+2]*k}
+  const rc=rt*3,mw=box(wI,FW,FH,rc),mr=box(cr,FW,FH,rc),mg=box(cg,FW,FH,rc),mbl=box(cb,FW,FH,rc);
+  for(let i=0;i<N;i++){
+    let a;
+    if(!di[i])a=0;else if(!er[i])a=1;else{a=(Q[i]-.3)/.5;a=a<0?0:a>1?1:a;a=a*a*(3-2*a)}
+    if(a>0&&a<1&&mw[i]>.02){fdd[i*4]=mr[i]/mw[i];fdd[i*4+1]=mg[i]/mw[i];fdd[i*4+2]=mbl[i]/mw[i]}
+    fdd[i*4+3]=Math.round(a*255);
+  }
+  bx.putImageData(fd,0,0);
+  return new Promise(r=>big.toBlob(r,"image/png"));
+}
+
+async function getCut(){
+  if(cut)return cut;
+  const blob=await engine(file,useSeeds?$("ro"):null);
+  cut={blob,url:URL.createObjectURL(blob),fallback:false};
+  const im=await createImageBitmap(blob);W=im.width;H=im.height;
+  cutCv=document.createElement("canvas");cutCv.width=W;cutCv.height=H;
+  cutCv.getContext("2d",{willReadFrequently:true}).drawImage(im,0,0);
+  $("status").textContent="";
+  return cut;
+}
+async function run(after,fresh){
+  $("status").textContent="";busy.open("Starting the engine");
+  try{if(fresh&&cut){URL.revokeObjectURL(cut.url);cut=null;cutCv=null}await getCut();busy.set(95,"Finishing");after();busy.set(100,"Done")}
+  catch(e){console.error(e);$("status").className="status";$("status").textContent="No clear subject was found. Try an image where the subject differs in color from the edges."}
+  finally{busy.close()}
+}
+
+function toCmp(){$("after").src=cut.url;$("before").src=srcUrl;setPos(50);setView("cmp");const st=$("status");st.className="status info";st.textContent=useSeeds?"":"Not right? Tap Refine, paint what to keep or erase, then Apply."}
+$("clean").addEventListener("click",()=>run(toCmp));
+$("part").addEventListener("click",()=>run(()=>{locked=false;split();setView("parts")}));
+
+/* ---------- refine: paint what to keep / erase ---------- */
+const ro=$("ro"),rb=$("rb");let rmode="keep",rdraw=false,rlast=null;
+async function setupRefine(){
+  if(!rfReady){const bm=await createImageBitmap(file),s=Math.min(1,720/Math.max(bm.width,bm.height)),cw=Math.max(8,Math.round(bm.width*s)),ch=Math.max(8,Math.round(bm.height*s));
+    rb.width=ro.width=cw;rb.height=ro.height=ch;rb.getContext("2d").drawImage(bm,0,0,cw,ch);rfReady=true}
+  $("status").textContent="";setView("refine");
+}
+function setMode(m){rmode=m;$("mkeep").classList.toggle("alt",m!=="keep");$("merase").classList.toggle("alt",m!=="erase")}
+const rp=e=>{const r=ro.getBoundingClientRect();return[(e.clientX-r.left)*ro.width/r.width,(e.clientY-r.top)*ro.height/r.height]};
+function stroke(a,b){const c=ro.getContext("2d");c.strokeStyle=rmode==="keep"?"rgb(0,200,70)":"rgb(229,50,45)";c.lineWidth=+$("brush").value;c.lineCap=c.lineJoin="round";c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+ro.addEventListener("pointerdown",e=>{rdraw=true;ro.setPointerCapture(e.pointerId);rlast=rp(e);stroke(rlast,rlast)});
+ro.addEventListener("pointermove",e=>{if(!rdraw)return;const p=rp(e);stroke(rlast,p);rlast=p});
+["pointerup","pointercancel"].forEach(t=>ro.addEventListener(t,()=>rdraw=false));
+$("refine").addEventListener("click",setupRefine);
+$("mkeep").addEventListener("click",()=>setMode("keep"));
+$("merase").addEventListener("click",()=>setMode("erase"));
+$("rclear").addEventListener("click",()=>ro.getContext("2d").clearRect(0,0,ro.width,ro.height));
+$("rcancel").addEventListener("click",()=>setView(cut?"cmp":"orig"));
+$("rapply").addEventListener("click",()=>{useSeeds=true;run(toCmp,true)});
+
+/* ---------- compare slider ---------- */
+const cmp=$("cmp"),bar=$("bar");let pos=50,drag=false;
+function setPos(p){pos=Math.max(0,Math.min(100,p));$("before").style.clipPath="inset(0 "+(100-pos)+"% 0 0)";bar.style.left=pos+"%";bar.setAttribute("aria-valuenow",Math.round(pos))}
+const mv=e=>{const r=cmp.getBoundingClientRect();setPos((e.clientX-r.left)/r.width*100)};
+cmp.addEventListener("pointerdown",e=>{drag=true;cmp.setPointerCapture(e.pointerId);mv(e)});
+cmp.addEventListener("pointermove",e=>{if(drag)mv(e)});
+["pointerup","pointercancel"].forEach(t=>cmp.addEventListener(t,()=>drag=false));
+bar.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();setPos(pos-3)}if(e.key==="ArrowRight"){e.preventDefault();setPos(pos+3)}});
+cmp.addEventListener("contextmenu",e=>e.preventDefault());
+
+/* ---------- by part: split the cutout into separate layers ---------- */
+function dil(m,w,h,r){
+  const t=new Uint8Array(w*h),o=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const c=new Int32Array(w+1);for(let x=0;x<w;x++)c[x+1]=c[x]+m[y*w+x];for(let x=0;x<w;x++)t[y*w+x]=c[Math.min(w,x+r+1)]-c[Math.max(0,x-r)]>0?1:0}
+  for(let x=0;x<w;x++){const c=new Int32Array(h+1);for(let y=0;y<h;y++)c[y+1]=c[y]+t[y*w+x];for(let y=0;y<h;y++)o[y*w+x]=c[Math.min(h,y+r+1)]-c[Math.max(0,y-r)]>0?1:0}
+  return o;
+}
+function split(){
+  const g=+$("gapr").value,s=Math.min(1,700/Math.max(W,H)),w=Math.max(1,Math.round(W*s)),h=Math.max(1,Math.round(H*s));
+  const lc=document.createElement("canvas");lc.width=w;lc.height=h;
+  const lx=lc.getContext("2d",{willReadFrequently:true});lx.drawImage(cutCv,0,0,w,h);
+  const ld=lx.getImageData(0,0,w,h).data,m=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)m[i]=ld[i*4+3]>20?1:0;
+  const dm=dil(m,w,h,g),lab=new Int32Array(w*h),area=[0],st=new Int32Array(w*h);let nl=0;
+  for(let i=0;i<w*h;i++){
+    if(!dm[i]||lab[i])continue;
+    nl++;let a=0,sp=0;lab[i]=nl;st[sp++]=i;
+    while(sp){const p=st[--sp];a++;const x=p%w;
+      if(x>0&&dm[p-1]&&!lab[p-1]){lab[p-1]=nl;st[sp++]=p-1}
+      if(x<w-1&&dm[p+1]&&!lab[p+1]){lab[p+1]=nl;st[sp++]=p+1}
+      if(p>=w&&dm[p-w]&&!lab[p-w]){lab[p-w]=nl;st[sp++]=p-w}
+      if(p<w*(h-1)&&dm[p+w]&&!lab[p+w]){lab[p+w]=nl;st[sp++]=p+w}}
+    area[nl]=a;
+  }
+  const full=cutCv.getContext("2d").getImageData(0,0,W,H),fd=full.data;
+  const bb=[];for(let l=0;l<=nl;l++)bb.push([1e9,1e9,-1,-1]);
+  const lbl=p=>{const x=p%W,y=(p/W)|0,l=lab[Math.min(h-1,(y*s)|0)*w+Math.min(w-1,(x*s)|0)];return l&&area[l]>=8?l:0};
+  for(let p=0;p<W*H;p++){if(fd[p*4+3]<2)continue;const l=lbl(p);if(!l)continue;const x=p%W,y=(p/W)|0,b=bb[l];if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}
+  const cs=[];
+  for(let l=1;l<=nl;l++){const b=bb[l];if(b[2]<0)continue;const c=document.createElement("canvas");c.width=b[2]-b[0]+1;c.height=b[3]-b[1]+1;const x=c.getContext("2d",{willReadFrequently:true});cs[l]={c,id:x.createImageData(c.width,c.height),x:b[0],y:b[1],area:area[l]}}
+  for(let p=0;p<W*H;p++){if(fd[p*4+3]<2)continue;const l=lbl(p);if(!l||!cs[l])continue;const L=cs[l],x=p%W-L.x,y=((p/W)|0)-L.y,o=(y*L.c.width+x)*4;L.id.data[o]=fd[p*4];L.id.data[o+1]=fd[p*4+1];L.id.data[o+2]=fd[p*4+2];L.id.data[o+3]=fd[p*4+3]}
+  layers=cs.filter(Boolean).sort((a,b)=>b.area-a.area).map(L=>{L.c.getContext("2d").putImageData(L.id,0,0);return{c:L.c,x:L.x,y:L.y,ox:L.x,oy:L.y,del:false}});
+  sel=-1;stage.width=W;stage.height=H;render(true);
+}
+$("gapr").addEventListener("input",()=>{if(cutCv){split()}});
+
+function render(outline){
+  ctx.clearRect(0,0,W,H);
+  layers.forEach(L=>{if(!L.del)ctx.drawImage(L.c,L.x,L.y)});
+  if(outline&&!locked&&sel>=0&&layers[sel]&&!layers[sel].del){
+    const L=layers[sel];ctx.save();ctx.lineWidth=Math.max(2,W/300);ctx.setLineDash([ctx.lineWidth*4,ctx.lineWidth*3]);
+    ctx.strokeStyle="#e5322d";ctx.strokeRect(L.x,L.y,L.c.width,L.c.height);ctx.restore();
+  }
+}
+function pt(e){const r=stage.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function hit(px,py){
+  const t=Math.max(3,W/200);
+  for(let i=layers.length-1;i>=0;i--){
+    const L=layers[i];if(L.del)continue;const k=L.c.getContext("2d");
+    for(const[dx,dy]of[[0,0],[t,0],[-t,0],[0,t],[0,-t]]){
+      const x=Math.floor(px+dx-L.x),y=Math.floor(py+dy-L.y);
+      if(x>=0&&y>=0&&x<L.c.width&&y<L.c.height&&k.getImageData(x,y,1,1).data[3]>10)return i;
+    }
+  }
+  return -1;
+}
+let mvd=null;
+stage.addEventListener("pointerdown",e=>{
+  if(locked)return;const[px,py]=pt(e);let i=hit(px,py);
+  if(i>=0){const L=layers.splice(i,1)[0];layers.push(L);i=layers.length-1;mvd={px,py,x:L.x,y:L.y};stage.setPointerCapture(e.pointerId);stage.style.cursor="grabbing"}
+  sel=i;render(true);
+});
+stage.addEventListener("pointermove",e=>{
+  if(mvd&&sel>=0){const[px,py]=pt(e),L=layers[sel];L.x=Math.round(mvd.x+px-mvd.px);L.y=Math.round(mvd.y+py-mvd.py);render(true)}
+});
+["pointerup","pointercancel"].forEach(t=>stage.addEventListener(t,()=>{mvd=null;stage.style.cursor="default"}));
+function delSel(){if(sel>=0&&layers[sel]){layers[sel].del=true;sel=-1;render(true)}}
+$("del").addEventListener("click",delSel);
+document.addEventListener("keydown",e=>{if(view==="parts"&&!locked&&(e.key==="Delete"||e.key==="Backspace")){e.preventDefault();delSel()}});
+$("reset").addEventListener("click",()=>{layers.forEach(L=>{L.x=L.ox;L.y=L.oy;L.del=false});sel=-1;render(true)});
+$("lock").addEventListener("click",()=>{locked=!locked;sel=-1;render(true);setView("parts")});
+
+/* ---------- download ---------- */
+function save(blob){
+  const u=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=u;a.download=(file.name||"image").replace(/\.[^.]+$/,"")+"-cleanedbg.png";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+$("dl").addEventListener("click",()=>{
+  if(view==="cmp"&&cut)return save(cut.blob);
+  render(false);stage.toBlob(b=>{render(true);if(b)save(b)},"image/png");
+});
+</script>
+</body>
+</html>

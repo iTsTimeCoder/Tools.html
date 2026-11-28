@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f1eeea;
+  --ink: #1b1714;
+  --field: #ffffff;
+  --line: #d9d3cc;
+  --hint: #8a837b;
+  --red: #e5322d;
+  --red-hover: #cf2823;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0c0b;
+    --ink: #f1eeea;
+    --field: #1a1715;
+    --line: #34302c;
+    --hint: #8f877f;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0c0b;
+  --ink: #f1eeea;
+  --field: #1a1715;
+  --line: #34302c;
+  --hint: #8f877f;
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { height: 100%; }
+body {
+  min-height: 100%;
+  margin: 0;
+  padding: 32px 16px;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+.app { display: grid; gap: 24px; width: min(100%, 680px); }
+.search { display: flex; align-items: center; gap: 12px; }
+input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  padding: 0 24px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: 500 16px "DM Sans", system-ui, sans-serif;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+input::placeholder { color: var(--hint); }
+input:focus { border-color: var(--red); box-shadow: 0 0 0 4px rgba(229, 50, 45, 0.16); }
+button { font-family: inherit; cursor: pointer; }
+.go {
+  flex: none;
+  height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font: 700 16px "DM Sans", system-ui, sans-serif;
+  transition: background 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+}
+.go:hover { background: var(--red-hover); }
+.go:active { transform: scale(0.97); }
+.go:disabled { opacity: 0.6; cursor: progress; }
+.go:focus-visible, .btn:focus-visible, .copy:focus-visible, .chip:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+.status { margin: 0; min-height: 0; color: var(--red); font-size: 15px; font-weight: 600; text-align: center; }
+.status:empty { display: none; }
+
+.result { display: grid; gap: 20px; animation: rise 0.45s var(--ease); }
+.result[hidden] { display: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.shot {
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--field);
+  border: 1.5px solid var(--line);
+}
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn {
+  height: 48px;
+  padding: 0 24px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 0.25s var(--ease), background 0.25s ease, border-color 0.25s ease;
+}
+.btn:hover { border-color: var(--ink); }
+.btn:active { transform: scale(0.97); }
+.btn.solid { border-color: var(--red); background: var(--red); color: #fff; }
+.btn.solid:hover { background: var(--red-hover); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.field {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px 20px;
+  border: 1.5px solid var(--line);
+  border-radius: 24px;
+  background: var(--field);
+}
+.field[hidden] { display: none; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.head span { color: var(--hint); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.copy {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.25s ease;
+}
+.copy:hover { background: rgba(229, 50, 45, 0.12); }
+.copy.done, .chip.done { background: var(--red); color: #fff; }
+.value { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+.value.long { max-height: 280px; overflow: auto; font-size: 15px; font-weight: 500; white-space: pre-wrap; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 6px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+.chip:hover { border-color: var(--red); }
+.line { display: flex; flex-wrap: wrap; gap: 12px; }
+select, .time {
+  height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 15px "DM Sans", system-ui, sans-serif;
+  outline: none;
+}
+select { flex: 1 1 240px; min-width: 0; }
+.time { flex: 1 1 110px; width: 0; min-width: 0; }
+select:focus, .time:focus { border-color: var(--red); box-shadow: 0 0 0 4px rgba(229, 50, 45, 0.16); }
+.busy {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  background: rgba(14, 12, 11, 0.74);
+  color: #fff;
+}
+.busy[hidden] { display: none; }
+.ring { position: relative; width: 136px; height: 136px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ring .bg { stroke: rgba(255, 255, 255, 0.2); }
+.ring .fg { stroke: var(--red); stroke-dasharray: 326.73; stroke-dashoffset: 326.73; transition: stroke-dashoffset 0.25s ease; }
+.ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.busy p { margin: 0; max-width: 28ch; color: rgba(255, 255, 255, 0.82); font-size: 15px; font-weight: 600; text-align: center; }
+.shot img { pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.btn.wide { flex: 1 1 220px; }
+h2.section { margin: 16px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.note { margin: 0; color: var(--hint); font-size: 14px; font-weight: 600; }
+.seg {
+  display: flex;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.seg[hidden], .line[hidden], .note[hidden], .btn[hidden] { display: none; }
+.seg button {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 700 14px "DM Sans", system-ui, sans-serif;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.seg button.on { background: var(--red); color: #fff; }
+@media (max-width: 420px) {
+  .search { gap: 8px; }
+  input { height: 52px; padding: 0 18px; font-size: 15px; }
+  .go { height: 52px; padding: 0 20px; font-size: 15px; }
+  .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="search">
+    <input id="link" type="url" placeholder="Type or Paste Your Link" aria-label="Link" autocomplete="off" spellcheck="false">
+    <button class="go" id="go" type="button">Optimize</button>
+  </div>
+  <p class="status" id="status" role="status"></p>
+
+  <section class="result" id="result" hidden>
+    <figure class="shot" id="shot"><img id="img" alt="Video thumbnail" draggable="false"></figure>
+    <div class="actions">
+      <button class="btn solid wide" id="original" type="button">Download Thumbnail</button>
+    </div>
+    <div class="field" id="titleField" hidden>
+      <div class="head"><span>Title</span><button class="copy" type="button" data-copy="title">Copy</button></div>
+      <p class="value" id="title"></p>
+    </div>
+    <div class="field" id="descField" hidden>
+      <div class="head"><span>Description</span><button class="copy" type="button" data-copy="desc">Copy</button></div>
+      <p class="value long" id="desc"></p>
+    </div>
+    <div class="field" id="tagsField" hidden>
+      <div class="head"><span>Keywords</span><button class="copy" type="button" data-copy="tags">Copy all</button></div>
+      <div class="tags" id="tags"></div>
+    </div>
+    <h2 class="section">Download &amp; Trim Video</h2>
+    <div class="field" id="videoField">
+      <div class="seg" id="mode" role="group" aria-label="Range">
+        <button class="on" type="button" data-mode="full" aria-pressed="true">Full video</button>
+        <button type="button" data-mode="trim" aria-pressed="false">Trim</button>
+      </div>
+      <div class="line" id="trimRow" hidden>
+        <input class="time" id="clipStart" inputmode="numeric" placeholder="Start 0:00" aria-label="Start time" autocomplete="off">
+        <input class="time" id="clipEnd" inputmode="numeric" placeholder="End 1:30" aria-label="End time" autocomplete="off">
+      </div>
+      <div class="line" id="qualityRow"><select id="quality" aria-label="Quality"></select></div>
+      <p class="note" id="videoNote" hidden></p>
+      <div class="line">
+        <button class="btn solid wide" id="videoBtn" type="button">Download</button>
+        <button class="btn wide" id="retry" type="button" hidden>Retry</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="busy" id="busy" hidden role="status" aria-live="polite">
+  <div class="ring">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52"></circle><circle class="fg" id="arc" cx="60" cy="60" r="52"></circle></svg>
+    <span id="pct">0%</span>
+  </div>
+  <p id="busyLabel"></p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { id: "", thumb: null, tier: null, shotUrl: "", meta: null, options: [], cache: null, mode: "full" };
+let engine = null;
+let engineReport = () => {};
+
+const busy = {
+  open(label) {
+    $("busy").hidden = false;
+    busy.set(0, label);
+  },
+  set(percent, label) {
+    const value = Math.max(0, Math.min(100, percent));
+    $("arc").style.strokeDashoffset = String(326.73 * (1 - value / 100));
+    $("pct").textContent = Math.round(value) + "%";
+    if (label) $("busyLabel").textContent = label;
+  },
+  close() {
+    $("busy").hidden = true;
+  }
+};
+
+const watchUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
+
+const fallbackPiped = [
+  "https://pipedapi.kavin.rocks", "https://pipedapi.leptons.xyz", "https://pipedapi.nosebs.ru",
+  "https://pipedapi-libre.kavin.rocks", "https://piped-api.privacy.com.de", "https://pipedapi.adminforge.de",
+  "https://api.piped.yt", "https://pipedapi.drgns.space", "https://pipedapi.owo.si", "https://pipedapi.ducks.party",
+  "https://piped-api.codespace.cz", "https://pipedapi.reallyaweso.me", "https://api.piped.private.coffee",
+  "https://pipedapi.darkness.services", "https://pipedapi.orangenet.cc"
+];
+
+async function loadRelays() {
+  const lists = await Promise.allSettled([
+    request("https://piped-instances.kavin.rocks/", 4000, true),
+    request("https://api.invidious.io/instances.json?sort_by=type,users", 4000, true)
+  ]);
+  let piped = [...fallbackPiped];
+  let invidious = [];
+  if (lists[0].status === "fulfilled" && Array.isArray(lists[0].value)) {
+    piped = [...new Set([...lists[0].value.map((item) => item.api_url).filter(Boolean), ...piped])];
+  }
+  if (lists[1].status === "fulfilled" && Array.isArray(lists[1].value)) {
+    invidious = lists[1].value.filter(([, info]) => info.api && info.cors && info.type === "https").map(([, info]) => info.uri);
+  }
+  const fromPiped = (base) => ({ url: (id) => `${base}/streams/${id}`, parse: parsePiped, streams: true });
+  const fromInvidious = (base) => ({ url: (id) => `${base}/api/v1/videos/${id}?local=true`, parse: parseInvidious, base, streams: true });
+  const pages = [
+    { url: (id) => `https://api.allorigins.win/raw?url=${encodeURIComponent(watchUrl(id))}`, parse: parsePage },
+    { url: (id) => `https://corsproxy.io/?url=${encodeURIComponent(watchUrl(id))}`, parse: parsePage }
+  ];
+  const a = piped.map(fromPiped);
+  const b = invidious.map(fromInvidious);
+  const mixed = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i]) mixed.push(a[i]);
+    if (b[i]) mixed.push(b[i]);
+  }
+  return [...mixed, ...pages];
+}
+
+function readDevice() {
+  const nav = navigator;
+  const cores = nav.hardwareConcurrency || 4;
+  const memory = nav.deviceMemory || 4;
+  const link = (nav.connection && nav.connection.downlink) || 10;
+  const score = (Math.min(cores, 16) / 16) * 0.45 + (Math.min(memory, 8) / 8) * 0.35 + (Math.min(link, 50) / 50) * 0.2;
+  const tiers = [
+    { name: "Basic", racers: 2, timeout: 9000, maxHeight: 720, maxBytes: 120e6 },
+    { name: "Balanced", racers: 3, timeout: 7000, maxHeight: 1080, maxBytes: 300e6 },
+    { name: "Performance", racers: 5, timeout: 5500, maxHeight: 1440, maxBytes: 500e6 },
+    { name: "Ultra", racers: 8, timeout: 4500, maxHeight: 2160, maxBytes: 800e6 }
+  ];
+  return tiers[score < 0.35 ? 0 : score < 0.55 ? 1 : score < 0.75 ? 2 : 3];
+}
+
+function parseId(value) {
+  const text = value.trim();
+  if (/^[\w-]{11}$/.test(text)) return text;
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
+  } catch (error) {
+    return null;
+  }
+  const host = url.hostname.replace(/^(www|m|music)\./, "");
+  let id = "";
+  if (host === "youtu.be") id = url.pathname.slice(1).split("/")[0];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (url.pathname === "/watch") id = url.searchParams.get("v") || "";
+    else {
+      const match = url.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/);
+      id = match ? match[1] : "";
+    }
+  }
+  return /^[\w-]{11}$/.test(id) ? id : null;
+}
+
+function htmlToText(html) {
+  const doc = new DOMParser().parseFromString(String(html || "").replace(/<br\s*\/?>/gi, "\n"), "text/html");
+  return doc.body.textContent.trim();
+}
+
+function parsePiped(data) {
+  if (!Array.isArray(data.videoStreams)) throw new Error("No streams");
+  return {
+    title: data.title,
+    description: htmlToText(data.description),
+    keywords: data.tags || [],
+    duration: data.duration || 0,
+    streams: { video: data.videoStreams, audio: data.audioStreams || [] }
+  };
+}
+
+function parseInvidious(data, base = "") {
+  const absolute = (url) => (url.startsWith("/") ? base + url : url);
+  const mime = (item) => String(item.type || "").split(";")[0];
+  const heightOf = (item) => parseInt(item.qualityLabel, 10) || Number(String(item.resolution || "").split("x")[1]) || 0;
+  const video = [];
+  const audio = [];
+  (data.adaptiveFormats || []).forEach((item) => {
+    if (!item.url) return;
+    const common = { url: absolute(item.url), mimeType: mime(item), bitrate: Number(item.bitrate) || 0, contentLength: Number(item.clen) || 0 };
+    if (common.mimeType.startsWith("audio/")) audio.push(common);
+    else video.push({ ...common, height: heightOf(item), fps: item.fps || 30, videoOnly: true });
+  });
+  (data.formatStreams || []).forEach((item) => {
+    if (item.url) video.push({ url: absolute(item.url), mimeType: mime(item), height: heightOf(item), fps: 30, bitrate: 0, contentLength: 0, videoOnly: false });
+  });
+  return {
+    title: data.title,
+    description: (data.description || "").trim(),
+    keywords: data.keywords || [],
+    duration: data.lengthSeconds || 0,
+    streams: video.length ? { video, audio } : null
+  };
+}
+
+function parsePage(html) {
+  const match = String(html).match(/ytInitialPlayerResponse\s*=\s*(\{.+?\});(?:var|<\/script>)/s);
+  if (!match) throw new Error("No player data");
+  const details = JSON.parse(match[1]).videoDetails;
+  return { title: details.title, description: (details.shortDescription || "").trim(), keywords: details.keywords || [] };
+}
+
+async function request(url, timeout, asJson) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(String(response.status));
+    return asJson ? await response.json() : await response.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function attempt(relay, id, timeout, needStreams) {
+  const raw = await request(relay.url(id), timeout, relay.parse !== parsePage);
+  const meta = relay.parse(raw, relay.base);
+  if (!meta.title) throw new Error("Empty");
+  if (needStreams && !(meta.streams && meta.streams.video.length)) throw new Error("No streams");
+  return meta;
+}
+
+async function raceRelays(list, id, tier, tick, needStreams = false) {
+  const timeout = needStreams ? tier.timeout * 1.6 : tier.timeout;
+  let done = 0;
+  for (let i = 0; i < list.length; i += tier.racers) {
+    const group = list.slice(i, i + tier.racers);
+    try {
+      return await Promise.any(group.map((relay) => attempt(relay, id, timeout, needStreams).finally(() => {
+        done++;
+        tick(done / list.length);
+      })));
+    } catch (error) {}
+  }
+  return null;
+}
+
+const hasStreams = (meta) => Boolean(meta && meta.streams && meta.streams.video.length);
+
+async function fetchStreams(id, tier, tick) {
+  const relays = (await loadRelays()).filter((relay) => relay.streams);
+  return raceRelays(relays, id, tier, tick, true);
+}
+
+async function fetchMeta(id, tier, tick) {
+  const relays = await loadRelays();
+  let meta = await raceRelays(relays, id, tier, (fraction) => tick(fraction * 0.6));
+  if (meta && !hasStreams(meta)) {
+    const found = await raceRelays(relays.filter((relay) => relay.streams), id, tier, (fraction) => tick(0.6 + fraction * 0.4), true);
+    if (found) meta = { ...meta, streams: found.streams, duration: found.duration };
+  }
+  if (!meta) {
+    try {
+      const data = await request(`https://noembed.com/embed?url=${encodeURIComponent(watchUrl(id))}`, tier.timeout, true);
+      if (data.title) meta = { title: data.title, description: "", keywords: [] };
+    } catch (error) {}
+  }
+  tick(1);
+  return meta;
+}
+
+function imageProbe(url) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image.naturalWidth > 160 ? { url, blob: null, w: image.naturalWidth, h: image.naturalHeight } : null);
+    image.onerror = () => resolve(null);
+    image.src = url;
+  });
+}
+
+async function probe(url) {
+  try {
+    const response = await fetch(url, { mode: "cors" });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    const bitmap = await createImageBitmap(blob);
+    const found = { url, blob, w: bitmap.width, h: bitmap.height };
+    bitmap.close();
+    return found.w > 160 ? found : null;
+  } catch (error) {
+    return imageProbe(url);
+  }
+}
+
+async function pool(items, limit, task) {
+  const out = [];
+  let next = 0;
+  const lane = async () => {
+    while (next < items.length) {
+      const index = next++;
+      out[index] = await task(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
+  return out;
+}
+
+async function bestThumbnail(id, tier, tick) {
+  const names = ["maxresdefault", "sddefault", "hqdefault", "mqdefault"];
+  let done = 0;
+  const found = await pool(names, tier.racers, async (name) => {
+    const result = await probe(`https://i.ytimg.com/vi/${id}/${name}.jpg`);
+    done++;
+    tick(done / names.length);
+    return result;
+  });
+  const best = found.filter(Boolean).sort((a, b) => b.w - a.w)[0];
+  if (!best) throw new Error("No thumbnail");
+  return best;
+}
+
+function save(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = name;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(box);
+    box.select();
+    document.execCommand("copy");
+    box.remove();
+  }
+  const label = button.textContent;
+  const isChip = button.classList.contains("chip");
+  button.classList.add("done");
+  if (!isChip) button.textContent = "Copied";
+  setTimeout(() => {
+    button.classList.remove("done");
+    if (!isChip) button.textContent = label;
+  }, 1200);
+}
+
+const formatTime = (seconds) => {
+  const total = Math.floor(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+
+const formatSize = (bytes) => (bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + " GB" : Math.round(bytes / 1e6) + " MB");
+
+function parseTime(text) {
+  const parts = text.trim().split(":").map(Number);
+  if (!parts.length || parts.length > 3 || parts.some((n) => !isFinite(n) || n < 0)) return NaN;
+  return parts.reduce((total, n) => total * 60 + n, 0);
+}
+
+const mimeOf = (ext) => (ext === "mp4" ? "video/mp4" : ext === "webm" ? "video/webm" : "video/x-matroska");
+
+function buildOptions(meta) {
+  const { video, audio } = meta.streams;
+  const audios = audio.filter((a) => a.url && a.mimeType);
+  const audioFor = (container) => audios.filter((a) => a.mimeType.includes(container)).sort((x, y) => y.bitrate - x.bitrate)[0];
+  const heights = new Map();
+  video.filter((v) => v.url && v.height && v.mimeType).forEach((v) => {
+    const rank = !v.videoOnly ? 0 : v.mimeType.includes("mp4") ? 1 : 2;
+    const current = heights.get(v.height);
+    if (!current || rank < current.rank || (rank === current.rank && v.bitrate > current.stream.bitrate)) heights.set(v.height, { rank, stream: v });
+  });
+  return [...heights.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([height, { stream }]) => {
+      const container = stream.mimeType.includes("mp4") ? "mp4" : "webm";
+      const track = stream.videoOnly ? audioFor(container) || [...audios].sort((x, y) => y.bitrate - x.bitrate)[0] : null;
+      if (stream.videoOnly && !track) return null;
+      const trackContainer = track ? (track.mimeType.includes("mp4") ? "mp4" : "webm") : container;
+      const ext = trackContainer === container ? container : "mkv";
+      const size = (stream.contentLength > 0 ? stream.contentLength : 0) + (track && track.contentLength > 0 ? track.contentLength : 0);
+      return { height, label: `${height}p${stream.fps > 30 ? stream.fps : ""}`, video: stream, audio: track, container, trackContainer, ext, size };
+    })
+    .filter(Boolean);
+}
+
+function renderVideo(meta, tier) {
+  const options = hasStreams(meta) ? buildOptions(meta) : [];
+  const ready = options.length > 0;
+  state.options = options;
+  state.cache = null;
+  $("mode").hidden = !ready;
+  $("qualityRow").hidden = !ready;
+  $("videoBtn").hidden = !ready;
+  $("retry").hidden = ready;
+  $("videoNote").hidden = ready;
+  $("videoNote").textContent = ready ? "" : "No video source is reachable right now. Press Retry to look again.";
+  $("trimRow").hidden = !ready || state.mode !== "trim";
+  if (!ready) return;
+  const best = options.findIndex((o) => o.height <= tier.maxHeight && (!o.size || o.size <= tier.maxBytes));
+  const pick = best >= 0 ? best : options.length - 1;
+  const select = $("quality");
+  select.textContent = "";
+  options.forEach((option, index) => {
+    const item = document.createElement("option");
+    item.value = String(index);
+    item.textContent = `${option.label} · ${option.ext.toUpperCase()}${option.size ? " · " + formatSize(option.size) : ""}${index === pick ? " · Recommended for your device" : ""}`;
+    select.appendChild(item);
+  });
+  select.value = String(pick);
+  $("clipStart").value = "0:00";
+  $("clipEnd").value = meta.duration ? formatTime(meta.duration) : "";
+}
+
+function render(id, thumb, meta, tier) {
+  state.id = id;
+  state.thumb = thumb;
+  state.tier = tier;
+  state.meta = meta;
+  if (state.shotUrl) URL.revokeObjectURL(state.shotUrl);
+  state.shotUrl = thumb.blob ? URL.createObjectURL(thumb.blob) : "";
+  $("img").src = state.shotUrl || thumb.url;
+  const title = meta && meta.title ? meta.title : "";
+  const description = meta && meta.description ? meta.description : "";
+  const keywords = meta && meta.keywords ? meta.keywords : [];
+  $("titleField").hidden = !title;
+  $("title").textContent = title;
+  $("descField").hidden = !description;
+  $("desc").textContent = description;
+  $("tagsField").hidden = keywords.length === 0;
+  const tags = $("tags");
+  tags.textContent = "";
+  keywords.forEach((word) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = word;
+    chip.addEventListener("click", () => copyText(word, chip));
+    tags.appendChild(chip);
+  });
+  renderVideo(meta, tier);
+  $("result").hidden = false;
+}
+
+async function run() {
+  const status = $("status");
+  const go = $("go");
+  status.textContent = "";
+  const id = parseId($("link").value);
+  if (!id) {
+    status.textContent = "That does not look like a YouTube link.";
+    return;
+  }
+  go.disabled = true;
+  $("result").hidden = true;
+  const tier = readDevice();
+  let thumbPart = 0;
+  let metaPart = 0;
+  busy.open("Finding the thumbnail");
+  const update = () => busy.set(thumbPart * 30 + metaPart * 70, thumbPart < 1 ? "Finding the thumbnail" : "Reading video details");
+  try {
+    const [thumb, meta] = await Promise.all([
+      bestThumbnail(id, tier, (fraction) => { thumbPart = fraction; update(); }),
+      fetchMeta(id, tier, (fraction) => { metaPart = fraction; update(); })
+    ]);
+    busy.set(100, "Done");
+    render(id, thumb, meta, tier);
+    if (!meta) status.textContent = "Thumbnail found, but the video details could not be loaded. Try again.";
+  } catch (error) {
+    status.textContent = "Could not load that video. Check the link and your connection.";
+  } finally {
+    go.disabled = false;
+    busy.close();
+  }
+}
+
+function addScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Script failed"));
+    document.head.appendChild(script);
+  });
+}
+
+async function blobUrl(url, type, report) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Engine download failed");
+  const total = Number(response.headers.get("content-length")) || 0;
+  const reader = response.body.getReader();
+  const parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    if (total) report(got / total);
+  }
+  return URL.createObjectURL(new Blob(parts, { type }));
+}
+
+async function loadEngine(report) {
+  if (engine) return engine;
+  const lib = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd";
+  const core = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd";
+  await addScript(`${lib}/ffmpeg.js`);
+  const coreURL = await blobUrl(`${core}/ffmpeg-core.js`, "text/javascript", () => {});
+  const wasmURL = await blobUrl(`${core}/ffmpeg-core.wasm`, "application/wasm", report);
+  const classWorkerURL = await blobUrl(`${lib}/814.ffmpeg.js`, "text/javascript", () => {});
+  const ffmpeg = new FFmpegWASM.FFmpeg();
+  ffmpeg.on("progress", ({ progress }) => engineReport(Math.max(0, Math.min(1, progress))));
+  await ffmpeg.load({ coreURL, wasmURL, classWorkerURL });
+  engine = ffmpeg;
+  return ffmpeg;
+}
+
+async function fetchBytes(url, size, tier, onProgress) {
+  let got = 0;
+  const add = (n) => {
+    got += n;
+    onProgress(got);
+  };
+  if (size > 0) {
+    try {
+      const buffer = new Uint8Array(size);
+      const chunk = Math.max(2 * 1024 * 1024, Math.ceil(size / (tier.racers * 3)));
+      const ranges = [];
+      for (let start = 0; start < size; start += chunk) ranges.push([start, Math.min(size - 1, start + chunk - 1)]);
+      await pool(ranges, tier.racers, async ([start, end]) => {
+        for (let tries = 0; ; tries++) {
+          try {
+            const response = await fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
+            if (response.status !== 206) throw new Error("No range support");
+            const part = new Uint8Array(await response.arrayBuffer());
+            buffer.set(part, start);
+            add(part.length);
+            return;
+          } catch (error) {
+            if (tries >= 2) throw error;
+          }
+        }
+      });
+      return buffer;
+    } catch (error) {
+      got = 0;
+      onProgress(0);
+    }
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Download failed");
+  const reader = response.body.getReader();
+  const parts = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    add(value.length);
+  }
+  const out = new Uint8Array(got);
+  let offset = 0;
+  parts.forEach((part) => {
+    out.set(part, offset);
+    offset += part.length;
+  });
+  return out;
+}
+
+async function remux(option, videoBytes, audioBytes, report) {
+  const ffmpeg = await loadEngine((fraction) => report(60 + fraction * 15, "Loading engine"));
+  engineReport = (fraction) => report(75 + fraction * 25, "Merging audio and video");
+  const videoName = `v.${option.container}`;
+  const audioName = `a.${option.trackContainer}`;
+  const outName = `out.${option.ext}`;
+  await ffmpeg.writeFile(videoName, videoBytes);
+  await ffmpeg.writeFile(audioName, audioBytes);
+  const code = await ffmpeg.exec(["-i", videoName, "-i", audioName, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", outName]);
+  if (code !== 0) throw new Error("Merge failed");
+  const data = await ffmpeg.readFile(outName);
+  await Promise.all([videoName, audioName, outName].map((name) => ffmpeg.deleteFile(name).catch(() => {})));
+  return new Blob([data], { type: mimeOf(option.ext) });
+}
+
+async function getVideo(option, report) {
+  const key = option.video.url;
+  if (state.cache && state.cache.key === key) return state.cache;
+  const tier = state.tier;
+  const merge = Boolean(option.audio);
+  const share = merge ? 60 : 100;
+  const duration = (state.meta && state.meta.duration) || 0;
+  const guess = (stream) => (stream.contentLength > 0 ? stream.contentLength : Math.round((stream.bitrate / 8) * duration) || 1);
+  const videoTotal = guess(option.video);
+  const audioTotal = merge ? guess(option.audio) : 0;
+  let videoGot = 0;
+  let audioGot = 0;
+  const update = () => report(Math.min(1, (videoGot + audioGot) / (videoTotal + audioTotal)) * share, "Downloading video");
+  const jobs = [fetchBytes(option.video.url, option.video.contentLength, tier, (n) => { videoGot = n; update(); })];
+  if (merge) jobs.push(fetchBytes(option.audio.url, option.audio.contentLength, tier, (n) => { audioGot = n; update(); }));
+  const [videoBytes, audioBytes] = await Promise.all(jobs);
+  const blob = merge ? await remux(option, videoBytes, audioBytes, report) : new Blob([videoBytes], { type: mimeOf(option.ext) });
+  state.cache = { key, blob, ext: option.ext };
+  return state.cache;
+}
+
+async function trim(file, start, end, report) {
+  const ffmpeg = await loadEngine((fraction) => report(80 + fraction * 5, "Loading engine"));
+  engineReport = (fraction) => report(85 + fraction * 15, "Trimming clip");
+  const input = `in.${file.ext}`;
+  const output = `clip.${file.ext}`;
+  await ffmpeg.writeFile(input, new Uint8Array(await file.blob.arrayBuffer()));
+  const code = await ffmpeg.exec(["-ss", String(start), "-to", String(end), "-i", input, "-c", "copy", "-avoid_negative_ts", "make_zero", output]);
+  if (code !== 0) throw new Error("Trim failed");
+  const data = await ffmpeg.readFile(output);
+  await Promise.all([input, output].map((name) => ffmpeg.deleteFile(name).catch(() => {})));
+  return new Blob([data], { type: mimeOf(file.ext) });
+}
+
+async function withBusy(label, task) {
+  $("status").textContent = "";
+  busy.open(label);
+  try {
+    await task(busy.set);
+    busy.set(100, "Done");
+  } catch (error) {
+    $("status").textContent = "That did not work. Try a lower quality or try again.";
+  } finally {
+    busy.close();
+  }
+}
+
+$("go").addEventListener("click", run);
+$("link").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") run();
+});
+
+$("original").addEventListener("click", () => {
+  const { thumb, id } = state;
+  if (!thumb) return;
+  if (!thumb.blob) return window.open(thumb.url, "_blank", "noopener");
+  const ext = thumb.blob.type === "image/webp" ? "webp" : "jpg";
+  save(thumb.blob, `${id}-${thumb.w}x${thumb.h}.${ext}`);
+});
+
+$("shot").addEventListener("contextmenu", (event) => event.preventDefault());
+$("shot").addEventListener("dragstart", (event) => event.preventDefault());
+
+document.querySelectorAll("#mode button").forEach((button) => {
+  button.addEventListener("click", () => {
+    state.mode = button.dataset.mode;
+    document.querySelectorAll("#mode button").forEach((other) => {
+      other.classList.toggle("on", other === button);
+      other.setAttribute("aria-pressed", String(other === button));
+    });
+    $("trimRow").hidden = state.mode !== "trim";
+  });
+});
+
+$("retry").addEventListener("click", () => {
+  withBusy("Looking for video files", async (report) => {
+    const found = await fetchStreams(state.id, state.tier, (fraction) => report(fraction * 100));
+    if (found) state.meta = { ...(state.meta || {}), streams: found.streams, duration: found.duration };
+    renderVideo(state.meta, state.tier);
+  });
+});
+
+$("videoBtn").addEventListener("click", () => {
+  const option = state.options[Number($("quality").value)];
+  if (state.mode === "full") {
+    withBusy("Rendering video", async (report) => {
+      const file = await getVideo(option, report);
+      save(file.blob, `${state.id}-${option.height}p.${file.ext}`);
+    });
+    return;
+  }
+  const start = parseTime($("clipStart").value);
+  const end = parseTime($("clipEnd").value);
+  const total = (state.meta && state.meta.duration) || 0;
+  if (!isFinite(start) || !isFinite(end) || end <= start || (total && end > total + 1)) {
+    $("status").textContent = "Check the start and end times.";
+    return;
+  }
+  withBusy("Rendering clip", async (report) => {
+    const file = await getVideo(option, (percent, label) => report(percent * 0.8, label));
+    const clip = await trim(file, start, end, report);
+    save(clip, `${state.id}-${formatTime(start).replace(/:/g, "-")}-to-${formatTime(end).replace(/:/g, "-")}.${file.ext}`);
+  });
+});
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(".copy");
+  if (!button) return;
+  const kind = button.dataset.copy;
+  const text = kind === "tags" ? [...$("tags").children].map((chip) => chip.textContent).join(", ") : $(kind).textContent;
+  copyText(text, button);
+});
+</script>
+</body>
+</html>

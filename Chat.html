@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1eeea;--ink:#1b1714;--field:#fff;--line:#d9d3cc;--hint:#8a837b;--red:#e5322d;--ease:cubic-bezier(.2,.8,.2,1);box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0c0b;--ink:#f1eeea;--field:#1a1715;--line:#34302c;--hint:#8f877f}}
+:root[data-theme="dark"]{--bg:#0e0c0b;--ink:#f1eeea;--field:#1a1715;--line:#34302c;--hint:#8f877f}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif}
+.wrap{display:flex;flex-direction:column;align-items:center;height:100%;padding:env(safe-area-inset-top,0px) 16px 0}
+.msgs{flex:1;width:min(100%,680px);min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:24px 12px 16px 0}
+.msgs::before{content:"";margin-top:auto}
+
+/* custom scrollbars */
+.msgs::-webkit-scrollbar{width:16px}
+.msgs::-webkit-scrollbar-track{background:transparent;margin:10px 0}
+.msgs::-webkit-scrollbar-thumb,.chat textarea::-webkit-scrollbar-thumb{background:var(--line);border:5px solid transparent;background-clip:padding-box;border-radius:999px}
+.msgs::-webkit-scrollbar-thumb:hover,.chat textarea::-webkit-scrollbar-thumb:hover{background:var(--red);background-clip:padding-box}
+.chat textarea::-webkit-scrollbar{width:12px}
+.chat textarea::-webkit-scrollbar-track{background:transparent;margin:4px 0}
+.chat textarea::-webkit-scrollbar-thumb{border-width:3px}
+@supports not selector(::-webkit-scrollbar){.msgs,.chat textarea{scrollbar-width:thin;scrollbar-color:var(--line) transparent}}
+
+.bubble{align-self:flex-end;max-width:80%;padding:12px 18px;border-radius:22px 22px 6px 22px;background:var(--red);color:#fff;font-size:16px;font-weight:500;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;animation:rise .35s var(--ease)}
+.bot{align-self:flex-start;max-width:80%;padding:12px 18px;border:1.5px solid var(--line);border-radius:22px 22px 22px 6px;background:var(--field);color:var(--ink);font-size:16px;font-weight:500;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;animation:rise .35s var(--ease)}
+.dots{display:inline-flex;gap:5px;align-items:center;height:22px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--hint);animation:blink 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+
+.chat{display:flex;align-items:flex-end;gap:8px;width:min(100%,680px);margin-bottom:max(16px,env(safe-area-inset-bottom,0px));padding:8px;border:1.5px solid var(--line);border-radius:28px;background:var(--field)}
+.chat textarea{flex:1;min-width:0;height:48px;max-height:168px;padding:12px 16px;border:0;outline:0;resize:none;overflow-y:hidden;background:transparent;color:var(--ink);font:500 16px/24px "DM Sans",system-ui,sans-serif}
+.chat textarea::placeholder{color:var(--hint)}
+.btn{flex:none;height:48px;padding:0 24px;border:1.5px solid var(--red);border-radius:999px;background:var(--red);color:#fff;font:700 15px "DM Sans",system-ui,sans-serif;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.btn:hover:not(:disabled){background:#cf2823;border-color:#cf2823}
+.btn:disabled{background:var(--line);border-color:var(--line);color:var(--hint);cursor:not-allowed}
+.btn:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- v2 ---- */
+:root{--cbg:#fbfaf8;--cfg:#1b1714;--k:#c2185b;--s:#2e7d32;--n:#b45309;--c:#8a837b;--f:#1565c0}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--cbg:#141210;--cfg:#f1eeea;--k:#ff7ab2;--s:#8bd48f;--n:#ffb86b;--f:#7cc4ff}}
+:root[data-theme="dark"]{--cbg:#141210;--cfg:#f1eeea;--k:#ff7ab2;--s:#8bd48f;--n:#ffb86b;--f:#7cc4ff}
+.msgs,.chat{width:min(100%,820px)}
+.bubble,.bot{white-space:normal;max-width:85%}
+.bubble.has-code,.bot.has-code{max-width:100%;width:min(100%,780px)}
+.bot p,.bubble p,.bot h3,.bot h4,.bot h5{margin:0}
+.bot p+*,.bubble p+*,.bot ul,.bot ol,.bot h3,.bot h4,.bot h5,.bot table,.bot blockquote,.bot .cb,.bubble .cb{margin-top:8px}
+.bot ul,.bot ol{padding-inline-start:22px;margin-bottom:0}
+.bot h3{font-size:18px}.bot h4{font-size:16px}
+.bot blockquote{margin-inline:0;padding-inline-start:12px;border-inline-start:3px solid var(--red);color:var(--hint)}
+.bot table{border-collapse:collapse;font-size:14px}.bot td,.bot th{border:1px solid var(--line);padding:4px 10px}
+.bot hr{border:0;border-top:1.5px solid var(--line)}
+.bot code,.bubble code{font:500 .88em "JetBrains Mono",ui-monospace,Consolas,monospace;background:#0001;padding:1px 6px;border-radius:6px}
+.bubble code{background:#0003}
+.bubble a,.bot a{color:inherit;text-decoration:underline}
+.ans>:first-child{margin-top:0}
+[dir=rtl]{text-align:right}
+.th{margin:0 0 8px;font-size:13px;color:var(--hint);direction:ltr;text-align:left}
+.th summary{cursor:pointer;list-style:none}.th summary::-webkit-details-marker{display:none}
+.th summary::before{content:"▸ "}.th[open] summary::before{content:"▾ "}
+.th ol{margin:6px 0 0;padding-left:22px}.th li{animation:rise .3s var(--ease)}
+.cb{margin:8px 0;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--cbg);color:var(--cfg);direction:ltr;text-align:left;font-weight:400}
+.ch,.pt{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 14px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
+.pt{padding-left:10px}
+.cl{font:700 12px "DM Sans",sans-serif;color:var(--hint);text-transform:uppercase;letter-spacing:.06em;margin-right:auto}
+.tabs{display:flex;background:var(--line);border-radius:999px;padding:2px}
+.cb button{font:600 12px "DM Sans",sans-serif;border:0;background:transparent;color:var(--cfg);padding:5px 12px;border-radius:999px;cursor:pointer}
+.cb button.on{background:var(--red);color:#fff}.cb button:hover:not(.on){color:var(--red)}
+.cb pre{margin:0;padding:14px;overflow:auto;max-height:420px;font:400 13.5px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;tab-size:2}
+.cb i{font-style:normal}.k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c)}.f{color:var(--f)}
+.pv iframe{display:block;width:100%;height:340px;border:0;margin:0 auto;background:#fff;resize:vertical}
+.pv.m iframe{width:375px;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;direction:ltr}
+.chips button{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:7px 14px;font:600 13px "DM Sans",system-ui,sans-serif;cursor:pointer}
+.chips button:hover{border-color:var(--red);color:var(--red)}
+.ibtn{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:var(--hint);font:700 14px "JetBrains Mono",ui-monospace,monospace;cursor:pointer}
+.ibtn:hover{color:var(--red);background:var(--bg)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <form class="chat" id="chat" autocomplete="off">
+    <button class="ibtn" id="code" type="button" title="Insert code block" aria-label="Insert code block">&lt;/&gt;</button>
+    <textarea id="msg" rows="1" dir="auto" placeholder="Type a message or paste code" aria-label="Message"></textarea>
+    <button class="btn" id="send" type="submit" disabled>Send</button>
+  </form>
+</div>
+<script>
+/* ---------- engine ---------- */
+const S={name:"",last:"",lastUser:"",bags:{}};
+const AR=/[\u0600-\u06FF]/;
+const fold=t=>t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632);
+const tk=w=>w.length>3&&w.startsWith("ال")?w.slice(2):w;
+const words=t=>fold(t).replace(/['’`]/g,"").replace(/[^a-z0-9\u0600-\u06FF\s]/g," ").split(/\s+/).filter(Boolean).map(tk);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const nm=()=>S.name?" "+S.name:"";
+function bag(key,arr){const b=S.bags[key]||(S.bags[key]=[]);if(!b.length){for(let i=0;i<arr.length;i++)b.push(i);b.sort(()=>Math.random()-.5)}return arr[b.pop()]}
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+/* typo tolerant word match: first letter must match, longer words allow more mistakes */
+function eq(k,w){if(k===w)return true;const L=k.length,a=L>=8?2:L>=5?1:(L===4&&AR.test(k)?1:0);return a>0&&k[0]===w[0]&&lev(k,w)<=a}
+function score(r,T){let best=0;for(const k0 of r.k){const ex=k0[0]==="=",K=words(ex?k0.slice(1):k0),n=K.length;if(!n)continue;
+  for(let i=0;i+n<=T.length;i++){let ok=true;for(let j=0;j<n;j++)if(!(ex?K[j]===T[i+j]:eq(K[j],T[i+j]))){ok=false;break}
+    if(ok){best=Math.max(best,n*10+K.join("").length/10);break}}}return best}
+
+/* math */
+function calc(t){
+  let e=fold(t).replace(/[؟?=]/g," ").trim();
+  e=e.replace(/^(?:كم يساوي|كم ناتج|كم|احسب لي|احسب|ناتج|what is|whats|what's|calculate|calc|solve)\s+/,"");
+  e=e.replace(/(?:جذر|sqrt|square root of)\s*\(?\s*(\d+(?:\.\d+)?)\s*\)?/g,"S($1)")
+   .replace(/\s*(?:plus|زايد|زائد)\s*/g,"+").replace(/\s*(?:minus|ناقص)\s*/g,"-")
+   .replace(/\s*(?:times|multiplied by|ضرب)\s*/g,"*").replace(/\s*(?:divided by|over|تقسيم|قسمه)\s*/g,"/")
+   .replace(/(\d)\s*[x×]\s*(?=[\d(])/g,"$1*").replace(/÷/g,"/");
+  if(/\d\s+\d/.test(e))return null;
+  e=e.replace(/\s+/g,"");
+  if(!/^[\dS+\-*/().%^]+$/.test(e)||!/\d/.test(e)||!/[+\-*/%^]|S\(/.test(e.replace(/^-/,"")))return null;
+  try{const v=Function('"use strict";const S=Math.sqrt;return ('+e.replace(/\^/g,"**")+')')();return typeof v==="number"?v:null}catch{return null}
+}
+function percent(f,ar){
+  const m=f.match(/(\d+(?:\.\d+)?)\s*(?:%|بالمئه|بالمائه|بالمايه|percent)\s*(?:of|من)\s*(\d+(?:\.\d+)?)/);
+  if(!m)return null;const r=Math.round(m[1]*m[2]/100*1e10)/1e10;
+  return ar?`${m[1]}% من ${m[2]} = ${r}`:`${m[1]}% of ${m[2]} = ${r}`;
+}
+
+/* unit conversion */
+const UN=[
+ ["km","len",1000,"كيلومتر","km","km kilometer kilometers kilometre kilometres كيلومتر كيلومترات"],
+ ["m","len",1,"متر","m","m meter meters metre metres متر امتار"],
+ ["cm","len",.01,"سنتيمتر","cm","cm centimeter centimeters سم سنتيمتر سنتيمترات"],
+ ["mi","len",1609.344,"ميل","miles","mi mile miles ميل اميال"],
+ ["ft","len",.3048,"قدم","feet","ft foot feet قدم اقدام"],
+ ["inch","len",.0254,"إنش","inches","inch inches انش بوصه بوصات"],
+ ["kg","mass",1,"كيلوغرام","kg","kg kilogram kilograms kilo kilos كيلو كيلوغرام كيلوجرام"],
+ ["g","mass",.001,"غرام","g","g gram grams غرام جرام"],
+ ["lb","mass",.45359237,"باوند","lb","lb lbs pound pounds باوند رطل"],
+ ["oz","mass",.0283495,"أونصة","oz","oz ounce ounces اونصه"],
+ ["c","temp",0,"°م","°C","c celsius مئويه سيليزيوس سلزيوس"],
+ ["f","temp",0,"°ف","°F","f fahrenheit فهرنهايت فهرنهيت"],
+ ["l","vol",1,"لتر","L","l liter liters litre litres لتر لترات"],
+ ["gal","vol",3.78541,"جالون","gal","gal gallon gallons جالون غالون"],
+ ["ml","vol",.001,"مل","ml","ml milliliter milliliters مل ملل"]
+];
+const UM={};UN.forEach(u=>u[5].split(" ").forEach(a=>UM[tk(fold(a))]=u));
+const unitOf=w=>UM[w]||UM[w.replace(/^(?:بال|لل|ال|ب|ل)/,"")]||null;
+function convert(t,ar){
+  const T=fold(t).replace(/[^a-z0-9.\-\u0600-\u06FF\s]/g," ").replace(/(\d)([a-z\u0600-\u06FF])/g,"$1 $2").split(/\s+/).map(w=>w.replace(/\.+$/,"")).filter(Boolean);
+  const i=T.findIndex(w=>/^-?\d+(\.\d+)?$/.test(w));if(i<0)return null;
+  const v=parseFloat(T[i]),us=[];
+  for(const w of T.slice(i+1)){const u=unitOf(w);if(u)us.push(u);if(us.length===2)break}
+  if(us.length<2||us[0]===us[1]||us[0][1]!==us[1][1])return null;
+  const[a,b]=us;let r;
+  if(a[1]==="temp")r=a[0]==="c"?v*9/5+32:(v-32)*5/9;else r=v*a[2]/b[2];
+  const n=x=>String(+x.toFixed(3));
+  return ar?`${n(v)} ${a[3]} = ${n(r)} ${b[3]}`:`${n(v)} ${a[4]} = ${n(r)} ${b[4]}`;
+}
+
+/* capitals */
+const CAP=[
+["سعوديه|saudi arabia|saudi","السعودية","Saudi Arabia","الرياض","Riyadh"],
+["امارات|uae|emirates|united arab emirates","الإمارات","the UAE","أبوظبي","Abu Dhabi"],
+["جزائر|algeria","الجزائر","Algeria","الجزائر العاصمة","Algiers"],
+["مصر|egypt","مصر","Egypt","القاهرة","Cairo"],
+["مغرب|morocco","المغرب","Morocco","الرباط","Rabat"],
+["تونس|tunisia","تونس","Tunisia","تونس العاصمة","Tunis"],
+["ليبيا|libya","ليبيا","Libya","طرابلس","Tripoli"],
+["كويت|kuwait","الكويت","Kuwait","مدينة الكويت","Kuwait City"],
+["قطر|qatar","قطر","Qatar","الدوحة","Doha"],
+["بحرين|bahrain","البحرين","Bahrain","المنامة","Manama"],
+["عمان|oman","عُمان","Oman","مسقط","Muscat"],
+["يمن|yemen","اليمن","Yemen","صنعاء","Sanaa"],
+["عراق|iraq","العراق","Iraq","بغداد","Baghdad"],
+["سوريا|syria","سوريا","Syria","دمشق","Damascus"],
+["اردن|jordan","الأردن","Jordan","عمّان","Amman"],
+["لبنان|lebanon","لبنان","Lebanon","بيروت","Beirut"],
+["سودان|sudan","السودان","Sudan","الخرطوم","Khartoum"],
+["موريتانيا|mauritania","موريتانيا","Mauritania","نواكشوط","Nouakchott"],
+["تركيا|turkey|turkiye","تركيا","Turkey","أنقرة","Ankara"],
+["فرنسا|france","فرنسا","France","باريس","Paris"],
+["المانيا|germany","ألمانيا","Germany","برلين","Berlin"],
+["بريطانيا|uk|britain|england|united kingdom|انجلترا","بريطانيا","the UK","لندن","London"],
+["امريكا|usa|america|united states|الولايات المتحده","أمريكا","the USA","واشنطن العاصمة","Washington, D.C."],
+["اليابان|japan","اليابان","Japan","طوكيو","Tokyo"],
+["الصين|china","الصين","China","بكين","Beijing"],
+["روسيا|russia","روسيا","Russia","موسكو","Moscow"],
+["اسبانيا|spain","إسبانيا","Spain","مدريد","Madrid"],
+["ايطاليا|italy","إيطاليا","Italy","روما","Rome"],
+["كندا|canada","كندا","Canada","أوتاوا","Ottawa"],
+["البرازيل|brazil","البرازيل","Brazil","برازيليا","Brasília"],
+["الهند|india","الهند","India","نيودلهي","New Delhi"]
+];
+function capital(t,ar){
+  const T=words(t);if(!T.includes("عاصمه")&&!T.includes("capital"))return null;
+  for(const c of CAP)if(c[0].split("|").some(a=>{const K=words(a);return K.length&&T.some((_,i)=>K.every((k,j)=>T[i+j]===k))}))
+    return ar?`عاصمة ${c[1]} هي ${c[3]} 🏛️`:`The capital of ${c[2]} is ${c[4]} 🏛️`;
+  return null;
+}
+
+/* name memory */
+function nameSet(t){
+  if(/[?؟]/.test(t)||/^\s*(?:وش|ايش|شو|ما|هل|منو|what|whats|do|does)(?:\s|$)/i.test(t))return null;
+  const m=t.match(/(?:[أإا]سمي|نادني|ناديني)\s+(?:هو\s+)?([\u0600-\u06FFA-Za-z]{2,20})/)||t.match(/(?:my name is|call me)\s+([A-Za-z]{2,20})/i);
+  if(!m)return null;
+  return S.name=/^[a-z]/i.test(m[1])?cap(m[1].toLowerCase()):m[1];
+}
+
+/* intents: k = keywords (typo tolerant, "=" = exact), a/e = Arabic/English replies, f = dynamic reply */
+const tm=ar=>new Date().toLocaleTimeString(ar?"ar-u-nu-latn":"en",{hour:"2-digit",minute:"2-digit"});
+const dt=ar=>new Date().toLocaleDateString(ar?"ar-u-nu-latn":"en",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+const R=[
+ {id:"salam",k:["=سلام عليكم","=السلام","=سلام"],a:["وعليكم السلام ورحمة الله وبركاته 🌿"],e:["Peace be upon you too 🌿"]},
+ {id:"gm",k:["صباح الخير","good morning"],a:["صباح النور{n} ☀️ يومك سعيد!","صباح الورد{n} 🌹 كيف أقدر أساعدك اليوم؟"],e:["Good morning{n}! ☀️","Morning{n}! Hope your day goes great 🌤️"]},
+ {id:"ge",k:["مساء الخير","good evening"],a:["مساء النور{n} 🌙","مساء الورد{n} 🌹 تفضل."],e:["Good evening{n}! 🌙","Evening{n}! What's up?"]},
+ {id:"gn",k:["تصبح على خير","ليله سعيده","good night"],a:["وانت من أهله{n} 🌙 أحلام سعيدة!"],e:["Good night{n}! 🌙 Sleep well."]},
+ {id:"hi",k:["مرحبا","اهلا","اهلين","هلا","هاي","هلو","hello","hi","hey","hola","yo"],a:["هلا والله{n}! كيف أقدر أساعدك؟","أهلاً فيك{n} 👋 تفضل.","مرحبا{n}! شلون أخدمك؟"],e:["Hey{n}! How can I help?","Hello{n} 👋 what's on your mind?","Hi{n}! Ask me anything."]},
+ {id:"how",k:["كيف حالك","شلونك","كيفك","اخبارك","وش اخبارك","شخبارك","علومك","how are you","how r you","whats up","how is it going","how are things"],a:["بخير الحمد لله 😊 وانت شلونك؟","تمام والحمد لله! وانت كيفك؟"],e:["I'm doing great, thanks! How about you?","All good here 😊 How are you?"]},
+ {id:"who",k:["=اسمك","وش اسمك","من انت","منو انت","وش انت","شنو انت","انت بوت","انت ذكاء اصطناعي","who are you","your name","what are you","are you ai","are you a bot"],a:["أنا مساعد ذكاء اصطناعي بسيط داخل موقع Chat 🤖","أنا بوت Chat، أسولف معك وأساعدك في أشياء بسيطة 🤖"],e:["I'm a simple AI assistant living inside Chat 🤖","I'm the Chat bot, here to chat and help with small things 🤖"]},
+ {id:"maker",k:["من صنعك","من برمجك","من صممك","من سواك","who made you","who created you","who built you","who programmed you"],a:["صنعني مبرمج داخل ملف HTML واحد 😄 وكل يوم يطورني أكثر!"],e:["A developer built me inside a single HTML file 😄 and keeps upgrading me!"]},
+ {id:"age",k:["كم عمرك","how old are you","what is your age"],a:["عمري بعمر آخر تحديث للملف 😄"],e:["I'm exactly as old as my last file update 😄"]},
+ {id:"where",k:["وين تسكن","من وين انت","وين انت","where are you from","where do you live"],a:["أسكن داخل متصفحك 🌐 ما أحتاج بيت!"],e:["I live inside your browser 🌐 no rent needed!"]},
+ {id:"doing",k:["وش تسوي","ايش تسوي","شنو تسوي","what are you doing"],a:["أنتظر رسالتك التالية 😄","أسولف معك وأراجع شغلي!"],e:["Waiting for your next message 😄","Chatting with you, what else!"]},
+ {id:"thanks",k:["شكرا","مشكور","يعطيك العافيه","تسلم","thanks","thank you","thx"],a:["العفو! في أي وقت.","الله يعافيك 🌟","الشكر لله، أي خدمة!"],e:["You're welcome!","Anytime 🌟","Happy to help!"]},
+ {id:"bye",k:["مع السلامه","باي","الى اللقاء","يلا باي","bye","goodbye","see you","see ya"],a:["مع السلامة{n}! أشوفك على خير 👋"],e:["Goodbye{n}! See you soon 👋"]},
+ {id:"time",k:["الساعه","كم الساعه","الوقت","what time is it","current time","time"],f:ar=>(ar?"الساعة الحين ":"It's ")+tm(ar)},
+ {id:"date",k:["التاريخ","تاريخ","اي يوم","وش اليوم","ايش اليوم","what day","date","todays date"],f:ar=>(ar?"اليوم ":"Today is ")+dt(ar)},
+ {id:"joke",k:["نكته","نكت","اضحكني","joke","make me laugh"],
+  a:["ليش الكمبيوتر ما يحس بالبرد؟ لأن عنده Windows 😄","واحد قال لصاحبه: ليش تحط الساعة في الثلاجة؟ قال: أبي الوقت يمشي بارد ❄️","ليش المبرمج يحب الوضع الليلي؟ لأن النور يجذب الحشرات (Bugs) 🐛","قال المعلم للطالب: وين واجبك؟ قال: كتبته في السحابة ☁️ بس الإنترنت ضعيف 😅","سألوا الحاسوب: كيف حالك؟ قال: مشغول.. عندي ألف نافذة مفتوحة 🪟"],
+  e:["Why do programmers prefer dark mode? Because light attracts bugs 🐛","There are 10 types of people: those who understand binary and those who don't.","I'd tell you a UDP joke, but you might not get it.","Why did the developer go broke? He used up all his cache 💸","A SQL query walks into a bar, walks up to two tables and asks: \"Can I join you?\""]},
+ {id:"fact",k:["معلومه","معلومه مفيده","fun fact","fact","interesting fact"],
+  a:["العسل ما يفسد أبداً تقريباً؛ وُجدت عبوات عسل عمرها آلاف السنين وما زالت صالحة 🍯","الأخطبوط له ثلاثة قلوب 🐙","الضوء يحتاج حوالي 8 دقائق و20 ثانية ليصل من الشمس إلى الأرض ☀️","اليوم على كوكب الزهرة أطول من سنته! 🪐","الزرافة والإنسان لهما نفس عدد فقرات الرقبة: سبع 🦒","أول بريد إلكتروني أُرسل عام 1971 📧"],
+  e:["Honey almost never spoils; jars thousands of years old have been found still edible 🍯","Octopuses have three hearts 🐙","Sunlight takes about 8 minutes and 20 seconds to reach Earth ☀️","A day on Venus is longer than its year! 🪐","Giraffes and humans both have seven neck vertebrae 🦒","The first email was sent in 1971 📧"]},
+ {id:"coin",k:["اقلب عمله","رمي عمله","عمله","طره ولا كتابه","صوره ولا كتابه","flip a coin","coin flip","coin"],a:["طلعت صورة 🪙","طلعت كتابة 🪙"],e:["Heads 🪙","Tails 🪙"]},
+ {id:"dice",k:["نرد","ارمي نرد","roll dice","roll a dice","dice"],f:()=>"🎲 "+(1+Math.floor(Math.random()*6))},
+ {id:"rand",k:["رقم عشوائي","عشوائي","random number","random"],f:(ar,t)=>{const n=(fold(t).match(/\d+/g)||[]).map(Number);let a=1,b=100;if(n.length>=2){a=Math.min(n[0],n[1]);b=Math.max(n[0],n[1])}const r=a+Math.floor(Math.random()*(b-a+1));return ar?`رقمك العشوائي: ${r} 🎯 (من ${a} إلى ${b})`:`Your random number: ${r} 🎯 (from ${a} to ${b})`}},
+ {id:"help",k:["مساعده","ساعدني","تقدر تساعدني","وش تقدر تسوي","ايش تقدر تسوي","اوامر","help","can you help","what can you do","commands"],
+  a:["أقدر أسوي لك:\n• السوالف والتحيات\n• الوقت والتاريخ\n• الحساب: 12*5 أو 20% من 150 أو جذر 81\n• تحويل الوحدات: 10 كيلومتر الى ميل\n• عواصم الدول: عاصمة الجزائر\n• نكتة، معلومة، رمي عملة أو نرد\n• وأتذكر اسمك إذا قلت: اسمي ..."],
+  e:["Here's what I can do:\n• Chat and greet\n• Time and date\n• Math: 12*5, 20% of 150, sqrt 81\n• Unit conversion: 10 km to miles\n• Capitals: capital of France\n• Jokes, facts, coin flip, dice\n• Remember your name: say \"my name is ...\""]},
+ {id:"neg",k:["حزين","زعلان","تعبان","مضايق","زهقان","ملل","متوتر","sad","tired","bored","stressed","upset","angry","lonely"],a:["الله يعينك{n} 💛 تبي تحكي لي أكثر؟ أو أضحكك بنكتة؟","أحس فيك{n}، خذ نفس عميق 🌿 وإذا تبي أضحكك قل: نكتة"],e:["I'm sorry you feel that way{n} 💛 Want to talk about it, or should I tell a joke?","Take a deep breath{n} 🌿 If you want a laugh, just say: joke"]},
+ {id:"pos",k:["سعيد","مبسوط","فرحان","happy","excited"],a:["الله يديم فرحك{n}! 😄 وش اللي مفرحك؟"],e:["Love that{n}! 😄 What made your day?"]},
+ {id:"love",k:["احبك","بحبك","i love you","love you"],a:["كلامك لطيف 😊 أنا بوت بسيط بس مبسوط بالسوالف معك!"],e:["That's sweet 😊 I'm just a simple bot, but I enjoy chatting with you!"]},
+ {id:"praise",k:["ذكي","رائع","ممتاز","احسنت","كفو","smart","great job","well done","awesome","good bot"],a:["الله يسلمك 😊 هذا من ذوقك!","شكراً! أحاول أتطور كل يوم 🚀"],e:["Thank you 😊 that's kind of you!","Thanks! I'm trying to get better every day 🚀"]},
+ {id:"insult",k:["غبي","سخيف","stupid","dumb","useless"],a:["آسف إذا ما قدرت أفيدك 😅 جرب تكتب: مساعدة وشوف وش أقدر أسوي."],e:["Sorry I couldn't help 😅 Try typing: help to see what I can do."]},
+ {id:"weather",k:["الطقس","الجو","weather"],a:["ما عندي اتصال بالإنترنت عشان أعرف الطقس 🌦️ جرب تشوف تطبيق الطقس."],e:["I can't check the weather from here 🌦️ try a weather app."]},
+ {id:"lang",k:["تتكلم عربي","تتكلم انجليزي","تفهم عربي","do you speak arabic","do you speak english","speak arabic","speak english"],a:["أتكلم عربي وإنجليزي 🌍 اكتب بأي لغة منهم وأرد عليك بنفس اللغة!"],e:["I speak Arabic and English 🌍 Write in either and I'll reply in the same language!"]},
+ {id:"nameq",k:["=وش اسمي","=ايش اسمي","=ما اسمي","=اسمي ايه","تعرف اسمي","what is my name","whats my name","do you know my name"],f:ar=>S.name?(ar?`اسمك ${S.name} 😉`:`Your name is ${S.name} 😉`):(ar?"ما عرفتني بعد! قل لي: اسمي ... 🙂":"You haven't told me yet! Say: my name is ... 🙂")},
+ {id:"ok",k:["=تمام","=اوكي","=ok","=okay","=ماشي","=طيب"],a:["👍","تمام 🙂"],e:["👍","Cool 🙂"]}
+];
+const FQ={a:["سؤال حلو! بس ما عندي إجابة له حالياً 🙂 جرب تسألني عن: الوقت، التاريخ، الحساب، عواصم الدول، تحويل الوحدات، أو اطلب نكتة.","ما عندي معلومة عن هذا بعد 🤔 اكتب: مساعدة وشوف وش أقدر أسوي."],
+ e:["Good question! I don't have an answer for that yet 🙂 Try asking about time, date, math, capitals, unit conversion, or ask for a joke.","I don't know that one yet 🤔 Type: help to see what I can do."]};
+const FS={a:["ما فهمت قصدك تماماً، تقدر توضح أكثر؟","ممم، حاولت أفهم «{q}» بس ما قدرت 😅 جرب تكتب: مساعدة","قل لي أكثر، أنا أسمعك 🙂"],
+ e:["I didn't quite get that, could you rephrase?","Hmm, I tried to understand \"{q}\" but couldn't 😅 try typing: help","Tell me more, I'm listening 🙂"]};
+
+function reply(t){
+  const ar=AR.test(t),f=fold(t.trim()),prev=S.last;S.last="";let o=null;
+  if(/^(?:ه{2,}|ha(?:ha)+h?|lol|lmao|[😂🤣]+)$/u.test(f))o=ar?bag("lg",["😄 ضحكتني!","هههه 😂"]):bag("lge",["😄 Glad you liked it!","Haha 😂"]);
+  if(!o&&prev==="how"&&/^(?:و?انت|و?انتي|and you|you)$/.test(words(t).join(" ")))o=ar?"أنا دايماً بخير طالما في أحد يسولف معي 😄":"I'm always good when someone's chatting with me 😄";
+  if(!o){const n=nameSet(t);if(n)o=ar?`تشرفت فيك يا ${n} 🤝`:`Nice to meet you, ${n}! 🤝`}
+  if(!o)o=percent(f,ar);
+  if(!o){const v=calc(t);if(v!==null)o=isFinite(v)?"= "+Math.round(v*1e10)/1e10:(ar?"ما أقدر أحسبها 😅 (قسمة على صفر؟)":"I can't compute that 😅 (division by zero?)")}
+  if(!o)o=convert(t,ar);
+  if(!o)o=capital(t,ar);
+  if(!o){const T=words(t);let best=null,bs=0;for(const r of R){const s=score(r,T);if(s>bs){bs=s;best=r}}
+    if(best){S.last=best.id;o=best.f?best.f(ar,t):bag(best.id+(ar?"a":"e"),ar?best.a:best.e)}}
+  if(!o){const q=/[?؟]\s*$/.test(t)||/^(?:وش|ايش|شو|شنو|كيف|ليش|لماذا|متى|وين|منو|من|كم|هل|what|why|how|when|where|who|which|can|do|does|is|are)(?:\s|$)/.test(f);
+    o=f===S.lastUser?(ar?"أحس إنك كررت نفس الرسالة 😄 جرب صيغة ثانية أو اكتب: مساعدة":"Looks like you repeated yourself 😄 Try rephrasing, or type: help")
+      :bag((q?"fq":"fs")+(ar?"a":"e"),(q?FQ:FS)[ar?"a":"e"])}
+  S.lastUser=f;
+  return o.replace(/\{n\}/g,nm()).replace("{q}",t.trim().slice(0,28));
+}
+
+/* ---------- v2: markdown, code, preview, analysis ---------- */
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const isAr=s=>{const m=s.match(/[A-Za-z\u0600-\u06FF]/);return !!m&&AR.test(m[0])};
+const dr=s=>'dir="'+(isAr(s)?"rtl":"ltr")+'"';
+function inl(s){const k=[];s=esc(s).replace(/`([^`\n]+)`/g,(_,c)=>(k.push(c),"\u0001"+(k.length-1)+"\u0002"));
+  s=s.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s).,!?]|$)/g,"$1<em>$2</em>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return s.replace(/\u0001(\d+)\u0002/g,(_,i)=>"<code>"+k[i]+"</code>")}
+const LI=/^\s*(?:[-*•]|\d+[.)])\s+/,TR=/^\s*\|.+\|\s*$/;
+function blocks(t){const L=t.split("\n"),o=[];let i=0;
+ while(i<L.length){const l=L[i];if(!l.trim()){i++;continue}let m;
+  if(m=l.match(/^(#{1,3})\s+(.*)/)){const h=m[1].length+2;o.push(`<h${h} ${dr(m[2])}>${inl(m[2])}</h${h}>`);i++}
+  else if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){o.push("<hr>");i++}
+  else if(LI.test(l)){const ol=/^\s*\d/.test(l),g=ol?"ol":"ul",it=[];while(i<L.length&&LI.test(L[i]))it.push(L[i++].replace(LI,""));o.push(`<${g} ${dr(it.join(" "))}>${it.map(x=>"<li>"+inl(x)+"</li>").join("")}</${g}>`)}
+  else if(/^>/.test(l)){const q=[];while(i<L.length&&/^>/.test(L[i]))q.push(L[i++].replace(/^>\s?/,""));o.push(`<blockquote ${dr(q.join(" "))}>${q.map(inl).join("<br>")}</blockquote>`)}
+  else if(TR.test(l)&&/^\s*\|?\s*:?-{2,}/.test(L[i+1]||"")){const r=[];while(i<L.length&&TR.test(L[i]))r.push(L[i++].trim().replace(/^\||\|$/g,"").split("|").map(x=>x.trim()));r.splice(1,1);o.push("<table>"+r.map((x,j)=>"<tr>"+x.map(c=>{const g=j?"td":"th";return `<${g}>${inl(c)}</${g}>`}).join("")+"</tr>").join("")+"</table>")}
+  else{const p=[];while(i<L.length&&L[i].trim()&&!/^(#{1,3}\s|>)/.test(L[i])&&!LI.test(L[i])&&!TR.test(L[i]))p.push(L[i++]);if(!p.length)p.push(L[i++]);o.push(`<p ${dr(p.join(" "))}>${p.map(inl).join("<br>")}</p>`)}
+ }return o.join("")}
+
+const LA={js:"javascript",jsx:"javascript",ts:"typescript",py:"python",sh:"bash",shell:"bash",htm:"html",md:"markdown",yml:"yaml"};
+const nlang=(l,c)=>{l=(l||"").toLowerCase();return LA[l]||l||guess(c)};
+function guess(c){const s=c.trim();
+ if(/^<[a-z!][\s\S]*>$/i.test(s))return/^<svg/i.test(s)?"svg":"html";
+ if(/^[{\[][\s\S]*[}\]]$/.test(s)){try{JSON.parse(s);return"json"}catch{}}
+ if(/^\s*(def |import \w+$|from \w+ import|print\()/m.test(c)||(/:\s*$/m.test(c)&&/^\s{2,}\S/m.test(c)&&!/[;{}]/.test(c)))return"python";
+ if(/^\s*(select|insert|update|delete|create)\b/i.test(c))return"sql";
+ if(/[.#]?[\w-][^{;]*\{[^}]*:[^}]*\}/.test(c)&&!/\b(function|const|let|=>)\b/.test(c))return"css";
+ return/\b(const|let|var|function|=>|console)\b/.test(c)?"javascript":"text"}
+const looksCode=t=>!/```/.test(t)&&(/^\s*<[a-z!][\s\S]*>\s*$/i.test(t)||(t.includes("\n")&&[/[{};]\s*$/m,/^\s*(def|function|const|let|var|import|from|class|#include|SELECT|public)\b/m,/=>|<\/\w+>|\bconsole\.|\bprint\(/,/^\s{2,}\S/m].filter(r=>r.test(t)).length>=2));
+const fence=t=>looksCode(t)?"```"+guess(t)+"\n"+t+"\n```":t;
+const FRE=/```([\w+#.-]*)[^\n]*\n([\s\S]*?)(?:```|$)/g;
+function fences(t){const F=[];let m;FRE.lastIndex=0;while(m=FRE.exec(t))F.push([nlang(m[1],m[2]),m[2].replace(/\n$/,"")]);return F}
+
+/* syntax highlighter */
+const KW={javascript:"const let var function return if else for while do switch case break continue new class extends import export from default async await try catch finally throw typeof instanceof in of this null undefined true false",
+ python:"def class return if elif else for while in not and or is import from as with try except finally raise lambda None True False pass break continue yield async await global self",
+ bash:"if then else fi for do done while case esac function echo cd ls git npm sudo",
+ sql:"select from where insert into values update set delete create table join on group by order limit and or not null as"};
+KW.typescript=KW.javascript+" interface type enum implements public private readonly";
+const RC=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(#[0-9a-fA-F]{3,8}\b|\b\d[\d.]*)|([A-Za-z_$][\w$]*(?:-[\w$]+)*)/g;
+const RH=/(#[^\n]*|--[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\b\d[\d.]*)|([A-Za-z_$][\w$]*)/g;
+function hl(c,l){let o="",p=0,m;
+ if(/^(html|xml|svg)$/.test(l)){const r=/(<!--[\s\S]*?-->)|(<\/?)([\w-]+)|([\w:@.-]+)(=)("[^"]*"|'[^']*')|(\/?>)/g;
+  while(m=r.exec(c)){o+=esc(c.slice(p,m.index));p=r.lastIndex;
+   o+=m[1]?`<i class=c>${esc(m[1])}</i>`:m[3]?`${esc(m[2])}<i class=k>${m[3]}</i>`:m[4]?`<i class=n>${m[4]}</i>=<i class=s>${esc(m[6])}</i>`:esc(m[0])}
+  return o+esc(c.slice(p))}
+ const H=/^(python|bash|yaml|sql)$/.test(l),css=l==="css",K=new Set((KW[l]||(css?"":KW.javascript)).split(" ")),r=H?RH:RC;r.lastIndex=0;
+ while(m=r.exec(c)){o+=esc(c.slice(p,m.index));p=r.lastIndex;const e=esc(m[0]);
+  if(m[1])o+=`<i class=c>${e}</i>`;else if(m[2])o+=`<i class=s>${e}</i>`;else if(m[3])o+=`<i class=n>${e}</i>`;
+  else if(K.has(l==="sql"?m[4].toLowerCase():m[4]))o+=`<i class=k>${e}</i>`;
+  else{const x=c[p];o+=(x==="("||(css&&x===":"))?`<i class=f>${e}</i>`:e}}
+ return o+esc(c.slice(p))}
+
+/* code block widget (Code / Preview) */
+const CODE=[];
+function cb(l,c,live,F){const h=hl(c,l);
+ if(live)return `<div class="cb"><pre><code>${h}</code></pre></div>`;
+ const id=CODE.push({l,c,F})-1,pv=l==="html"||l==="svg";
+ return `<div class="cb" data-id="${id}"><div class="ch"><span class="cl">${esc(l||"code")}</span>${pv?'<span class="tabs"><button class="on" data-act="tab" data-t="code">Code</button><button data-act="tab" data-t="prev">Preview</button></span>':""}<button data-act="copy">Copy</button><button data-act="dl">Save</button></div><pre><code>${h}</code></pre>${pv?'<div class="pv" hidden><div class="pt"><button class="on" data-act="dev" data-d="d">Desktop</button><button data-act="dev" data-d="m">Mobile</button><button data-act="open">Open ↗</button><button data-act="reload">Reload</button></div></div>':""}</div>`}
+function md(t,live){const F=fences(t);let o="",last=0,j=0,m;FRE.lastIndex=0;
+ while(m=FRE.exec(t)){o+=blocks(t.slice(last,m.index));o+=cb(F[j][0],F[j][1],live,F);j++;last=FRE.lastIndex}
+ return o+blocks(t.slice(last))}
+function doc(x){let h=x.c;const F=x.F||[];
+ if(x.l==="svg")return '<!doctype html><body style="margin:0;display:grid;place-items:center;min-height:100vh">'+h;
+ const css=F.filter(f=>f[0]==="css").map(f=>f[1]).join("\n"),js=F.filter(f=>f[0]==="javascript").map(f=>f[1]).join("\n");
+ if(!/<html|<!doctype/i.test(h))h='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>'+h+"</body></html>";
+ if(css)h=h.replace(/<\/head>|$/i,m=>"<style>"+css+"</style>"+m);
+ if(js)h=h.replace(/<\/body>|$/i,m=>"<script>"+js+"<\/script>"+m);
+ return h}
+const EXT={javascript:"js",python:"py",html:"html",css:"css",svg:"svg",json:"json",typescript:"ts",bash:"sh",sql:"sql"};
+const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1200)};
+
+/* static analysis ("code review") */
+const FN=/(?:function\*?\s+|def\s+|class\s+)(\w+)|(?:const|let|var)\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>/g;
+const JS=/^(javascript|typescript)$/;
+const CHK=[
+ [JS,/\bvar\s/,"Uses `var` — prefer `let` / `const`.","تستخدم `var` — الأفضل `let` أو `const`."],
+ [JS,/[^=!<>]==[^=]/,"Loose equality `==` — use `===`.","فيه `==` — الأفضل `===`."],
+ [JS,/\beval\s*\(/,"`eval()` is a security risk.","`eval()` خطر أمني."],
+ [JS,/\.innerHTML\s*=/,"`innerHTML` can allow XSS — prefer `textContent`.","`innerHTML` ممكن يسبب XSS — استخدم `textContent`."],
+ [JS,/console\.log/,"Leftover `console.log` calls.","فيه `console.log` للتجربة."],
+ [/^python$/,/except\s*:/,"Bare `except:` hides errors — catch specific exceptions.","`except:` بدون نوع يخفي الأخطاء."],
+ [/^python$/,/def\s+\w+\([^)]*=\s*(\[\]|\{\})/,"Mutable default argument.","قيمة افتراضية قابلة للتغيير في الدالة."],
+ [/^html$/,/<img(?![^>]*\balt=)/i,"`<img>` without `alt` text.","صورة `<img>` بدون `alt`."],
+ [/^html$/,c=>/<html/i.test(c)&&!/<meta[^>]+viewport/i.test(c),"No viewport meta — not mobile-friendly.","ما فيه viewport — غير مناسب للجوال."],
+ [/^html$/,c=>/<html/i.test(c)&&!/<html[^>]+lang=/i.test(c),"`<html>` has no `lang` attribute.","وسم `html` بدون `lang`."],
+ [/^html$/,/\sstyle="/i,"Inline styles — move them to CSS.","ستايل داخلي — الأفضل نقله لـ CSS."],
+ [/^css$/,/!important/,"`!important` makes CSS hard to maintain.","`!important` يصعّب الصيانة."],
+ [/./,/\t[ ]|[ ]\t/,"Mixed tabs and spaces.","خلط بين Tab ومسافات."]];
+function syn(c,l){
+ try{if(l==="json")JSON.parse(c);else if(l==="javascript"&&!/^\s*(import|export)\s/m.test(c))new Function(c)}catch(e){return e.message}
+ if(l==="html"){const s=c.replace(/<!--[\s\S]*?-->/g,"").replace(/(<(script|style)[^>]*>)[\s\S]*?(<\/\2>)/gi,"$1$3"),st=[],r=/<(\/?)([a-z][\w-]*)[^>]*?(\/?)>/gi,V=/^(br|hr|img|input|meta|link|area|base|col|embed|source|track|wbr)$/;let m;
+  while(m=r.exec(s)){const n=m[2].toLowerCase();if(V.test(n)||m[3])continue;
+   if(!m[1])st.push(n);else{if(st[st.length-1]!==n)return"Unexpected </"+n+">"+(st.length?" (expected </"+st[st.length-1]+">)":"");st.pop()}}
+  if(st.length)return"Unclosed <"+st[st.length-1]+">"}
+ else if(/^(css|typescript)$/.test(l)){const s=c.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,""),n=x=>s.split(x).length-1;
+  if(n("{")!==n("}")||n("(")!==n(")")||n("[")!==n("]"))return"Unbalanced brackets"}
+ return""}
+function review(F,ar){const T=(e,a)=>ar?a:e,o=[];
+ for(const[l,c]of F){const fn=[...c.matchAll(FN)].map(m=>m[1]||m[2]),ids=[...c.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]),er=syn(c,l),bad=CHK.filter(([r,t])=>r.test(l)&&(typeof t==="function"?t(c):t.test(c))),q=a=>a.slice(0,8).map(x=>"`"+x+"`").join(", ");
+  o.push("### "+T("Code review","مراجعة الكود")+" · "+(l||"code"));
+  o.push("**"+c.split("\n").length+" "+T("lines","سطر")+"** · "+c.length+" "+T("chars","حرف")+(fn.length?" · "+T("defines","يعرّف")+" "+q(fn):"")+(ids.length?" · ids: "+q(ids):""));
+  o.push(er?"❌ **"+T("Syntax problem","مشكلة في الصياغة")+":** `"+er.replace(/`/g,"'")+"`":"✅ "+T("No syntax errors found","ما لقيت أخطاء في الصياغة"));
+  if(bad.length)o.push(bad.map(b=>"- ⚠️ "+T(b[2],b[3])).join("\n"));else if(!er)o.push(T("Looks clean to me. Nice work! 👏","الكود يبدو نظيف. أحسنت! 👏"));
+  if(l==="html"||l==="svg")o.push(T("Tap **Preview** on your code block to run it live.","اضغط **Preview** على بلوك الكود عشان تشوف النتيجة مباشرة."))}
+ return o.join("\n\n")}
+
+/* code generator: templates with live preview */
+const PG='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>';
+const SN=[
+{k:["todo","to-do","to do","مهام","task list"],t:["Todo app","تطبيق مهام"],c:{html:PG+`Todo</title>
+<style>body{font-family:system-ui;background:#f1eeea;display:grid;place-items:center;min-height:100vh;margin:0}.card{background:#fff;padding:24px;border-radius:20px;width:min(92vw,360px);box-shadow:0 10px 30px #0001}form{display:flex;gap:8px}input{flex:1;min-width:0;padding:10px 14px;border:1.5px solid #ddd;border-radius:999px}button{background:#e5322d;color:#fff;border:0;border-radius:999px;padding:10px 16px;cursor:pointer}ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;cursor:pointer}li.done span{text-decoration:line-through;opacity:.5}li button{padding:0 10px}</style></head>
+<body><div class="card"><h2>My tasks</h2><form id="f"><input id="t" placeholder="New task" required><button>Add</button></form><ul id="l"></ul></div>
+<script>
+const f=document.getElementById("f"),t=document.getElementById("t"),l=document.getElementById("l");
+f.onsubmit=e=>{e.preventDefault();
+  const li=document.createElement("li"),s=document.createElement("span"),x=document.createElement("button");
+  s.textContent=t.value;x.textContent="×";
+  x.onclick=ev=>{ev.stopPropagation();li.remove()};
+  li.onclick=()=>li.classList.toggle("done");
+  li.append(s,x);l.append(li);t.value=""};
+<\/script></body></html>`}},
+{k:["calculator","حاسبه"],t:["Calculator","آلة حاسبة"],c:{html:PG+`Calculator</title>
+<style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:#111;font-family:system-ui}.c{width:280px;background:#1d1d1f;padding:16px;border-radius:24px}#d{color:#fff;font-size:32px;text-align:right;padding:16px 8px;min-height:40px;overflow:hidden}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}button{height:56px;border:0;border-radius:16px;background:#333;color:#fff;font-size:20px;cursor:pointer}button.o{background:#e5322d}</style></head>
+<body><div class="c"><div id="d">0</div><div class="g" id="g"></div></div>
+<script>
+const d=document.getElementById("d"),g=document.getElementById("g");
+"C ( ) / 7 8 9 * 4 5 6 - 1 2 3 + 0 . ⌫ =".split(" ").forEach(k=>{
+  const b=document.createElement("button");b.textContent=k;
+  if("/*-+=".includes(k))b.className="o";
+  b.onclick=()=>{
+    if(k==="C")d.textContent="0";
+    else if(k==="⌫")d.textContent=d.textContent.slice(0,-1)||"0";
+    else if(k==="="){try{d.textContent=String(Function('"use strict";return ('+d.textContent+')')())}catch{d.textContent="Error"}}
+    else d.textContent=(d.textContent==="0"||d.textContent==="Error"?"":d.textContent)+k};
+  g.append(b)});
+<\/script></body></html>`}},
+{k:["digital clock","clock app","ساعه رقميه","ساعه الكترونيه"],t:["Digital clock","ساعة رقمية"],c:{html:PG+`Clock</title></head>
+<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0e0c0b;color:#f1eeea;font:700 clamp(40px,14vw,96px) ui-monospace,monospace">
+<div id="t"></div>
+<script>
+const t=document.getElementById("t");
+const tick=()=>t.textContent=new Date().toLocaleTimeString();
+tick();setInterval(tick,1000);
+<\/script></body></html>`}},
+{k:["login","sign in","تسجيل دخول","landing"],t:["Login card","بطاقة تسجيل دخول"],c:{html:PG+`Login</title>
+<style>body{margin:0;display:grid;place-items:center;min-height:100vh;background:linear-gradient(135deg,#e5322d,#7a1b18);font-family:system-ui}form{background:#fff;padding:28px;border-radius:20px;width:min(90vw,320px);display:grid;gap:12px}input,button{padding:12px 14px;border-radius:12px;border:1.5px solid #ddd;font-size:16px}button{background:#e5322d;color:#fff;border:0;cursor:pointer;font-weight:700}</style></head>
+<body><form onsubmit="event.preventDefault();alert('Welcome, '+this.u.value+'!')"><h2 style="margin:0">Sign in</h2><input name="u" placeholder="Username" required><input type="password" placeholder="Password" required><button>Login</button></form></body></html>`}},
+{k:["reverse","عكس"],t:["Reverse a string","عكس نص"],c:{js:'const reverse = s => [...s].reverse().join("");\nconsole.log(reverse("hello")); // "olleh"',py:'def reverse(s):\n    return s[::-1]\n\nprint(reverse("hello"))  # olleh'}},
+{k:["fibonacci","فيبوناتشي"],t:["Fibonacci","فيبوناتشي"],c:{js:"function fib(n) {\n  const a = [0, 1];\n  while (a.length < n) a.push(a.at(-1) + a.at(-2));\n  return a.slice(0, n);\n}\nconsole.log(fib(10));",py:"def fib(n):\n    a = [0, 1]\n    while len(a) < n:\n        a.append(a[-1] + a[-2])\n    return a[:n]\n\nprint(fib(10))"}},
+{k:["prime","اولي"],t:["Prime checker","فحص الأعداد الأولية"],c:{js:"function isPrime(n) {\n  if (n < 2) return false;\n  for (let i = 2; i * i <= n; i++) if (n % i === 0) return false;\n  return true;\n}\nconsole.log(isPrime(97)); // true",py:"def is_prime(n):\n    if n < 2:\n        return False\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 1\n    return True\n\nprint(is_prime(97))  # True"}},
+{k:["factorial","مضروب"],t:["Factorial","المضروب"],c:{js:"const fact = n => (n <= 1 ? 1 : n * fact(n - 1));\nconsole.log(fact(5)); // 120",py:"def fact(n):\n    return 1 if n <= 1 else n * fact(n - 1)\n\nprint(fact(5))  # 120"}},
+{k:["fetch","api request","جلب بيانات"],t:["Fetch JSON from an API","جلب بيانات من API"],c:{js:'async function getJSON(url) {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("HTTP " + res.status);\n  return res.json();\n}\n\ngetJSON("https://api.github.com/users/octocat")\n  .then(d => console.log(d.name))\n  .catch(console.error);'}},
+{k:["center a div","center div","center element","توسيط"],t:["Center an element","توسيط عنصر"],c:{css:".parent {\n  display: grid;\n  place-items: center;\n  min-height: 100vh;\n}"}}];
+function gen(t,ar){const f=fold(t);
+ if(!/(write|create|make|build|code|generate|example|اكتب|اعمل|سوي|انشي|صمم|ابغي|ابي|اريد|اعطني|هات|كود)/.test(f))return null;
+ const py=/python|بايثون/.test(f);
+ for(const s of SN)if(s.k.some(k=>f.includes(k))){const c=s.c,l=c.html?"html":c.css?"css":(py&&c.py)||!c.js?"python":"javascript",n=s.t[ar?1:0];
+  return{n:s.t[0],text:(ar?"تفضل: "+n+" 🚀":"Here's a **"+n+"** 🚀")+"\n\n```"+l+"\n"+(c.html||c.css||(l==="python"?c.py:c.js))+"\n```\n"+(l==="html"?(ar?"اضغط **Preview** فوق لتجربته مباشرة، أو **Open** لفتحه بصفحة مستقلة.":"Hit **Preview** above to try it live, or **Open** to launch it in its own tab."):(ar?"تبي نسخة بلغة ثانية؟ اكتب اللغة.":"Want it in another language? Just ask."))}}
+ return null}
+
+/* "brain": language analysis → intent routing → reply, with visible thinking steps */
+function brain(t){const F=fences(t),prose=t.replace(FRE,"").trim(),ar=AR.test(prose),
+  st=["Language: "+(ar?(/[A-Za-z]{3}/.test(prose)?"Arabic + English (RTL bubble)":"Arabic (RTL bubble)"):"English (LTR)")];
+ if(F.length){st.push("Found "+F.length+" code block"+(F.length>1?"s: ":": ")+F.map(f=>f[0]||"text").join(", "),"Parsing syntax and running static checks","Writing review");return{text:review(F,ar),st,ar}}
+ const g=gen(t,ar);if(g){st.push("Intent: code generation","Matched template: "+g.n,"Assembling code with live preview");return{text:g.text,st,ar}}
+ const f=fold(t),k=(percent(f,ar)||calc(t)!==null)?"math":convert(t,ar)?"unit conversion":capital(t,ar)?"knowledge lookup":null,text=reply(t);
+ st.push(k?"Intent: "+k+" (computed locally)":S.last?"Intent: "+S.last+" (typo-tolerant keyword match)":"No exact intent, using fallback strategy","Composing reply");
+ return{text,st,ar}}
+
+/* ---------- ui ---------- */
+const $=id=>document.getElementById(id);
+const msgs=$("msgs"),ta=$("msg"),send=$("send"),form=$("chat"),MAX=168;
+const near=()=>msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<80;
+const down=()=>{msgs.scrollTop=msgs.scrollHeight};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function fit(){const stick=near();ta.style.height="auto";const h=ta.scrollHeight;ta.style.height=Math.min(h,MAX)+"px";ta.style.overflowY=h>MAX?"auto":"hidden";send.disabled=!ta.value.trim();if(stick)down()}
+function add(cls,html,ar){const b=document.createElement("div");b.className=cls;b.dir=ar?"rtl":"ltr";b.innerHTML=html;msgs.appendChild(b);down();return b}
+function typeMd(el,text){return new Promise(res=>{const a=Array.from(text),step=Math.max(1,Math.ceil(a.length/(text.includes("```")?40:70)));let i=0;
+ const iv=setInterval(()=>{const stick=near(),done=(i+=step)>=a.length;el.innerHTML=md(a.slice(0,i).join(""),!done);if(stick)down();if(done){clearInterval(iv);res()}},22)})}
+let chain=Promise.resolve();
+async function answer(t){
+ const w=add("bot",'<details class="th" open><summary>Thinking…</summary><ol></ol></details><div class="ans"><span class="dots"><i></i><i></i><i></i></span></div>',false);
+ const t0=performance.now();let r;try{r=brain(t)}catch(e){console.error(e);r={text:"…",st:["Something went wrong"],ar:false}}
+ const ms=Math.max(1,Math.round(performance.now()-t0)),ol=w.querySelector("ol"),ans=w.querySelector(".ans"),th=w.querySelector(".th");
+ for(const s of r.st){const li=document.createElement("li");li.textContent=s;ol.append(li);down();await wait(230)}
+ th.querySelector("summary").textContent="Thought · processed on your device in "+ms+" ms";th.open=false;
+ await wait(150+Math.min(r.text.length*4,450));
+ ans.dir=r.ans||r.ar?"rtl":"ltr";ans.innerHTML="";if(r.text.includes("```"))w.classList.add("has-code");
+ await typeMd(ans,r.text);
+}
+function submitMsg(){const raw=ta.value.trim();if(!raw)return;const t=fence(raw);
+ add("bubble"+(/```/.test(t)?" has-code":""),md(t),isAr(t.replace(FRE,"")));ta.value="";fit();ta.focus();chain=chain.then(()=>answer(t))}
+form.addEventListener("submit",e=>{e.preventDefault();submitMsg()});
+ta.addEventListener("input",fit);
+ta.addEventListener("keydown",e=>{
+ const inF=(ta.value.slice(0,ta.selectionStart).match(/```/g)||[]).length%2===1;
+ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&(!inF||e.ctrlKey||e.metaKey)){e.preventDefault();submitMsg()}
+ else if(e.key==="Tab"&&inF){e.preventDefault();document.execCommand("insertText",false,"  ")}});
+$("code").addEventListener("click",()=>{const s=ta.selectionStart;ta.value=ta.value.slice(0,s)+"```\n\n```"+ta.value.slice(ta.selectionEnd);ta.selectionStart=ta.selectionEnd=s+4;ta.focus();fit()});
+msgs.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+ if(a==="chip"){ta.value=b.textContent;fit();submitMsg();return}
+ const bx=b.closest(".cb"),x=CODE[bx.dataset.id],pv=bx.querySelector(".pv"),pre=bx.querySelector("pre");
+ if(a==="copy"){(navigator.clipboard?navigator.clipboard.writeText(x.c):Promise.reject()).catch(()=>{const t=document.createElement("textarea");t.value=x.c;document.body.append(t);t.select();document.execCommand("copy");t.remove()});flash(b,"Copied ✓")}
+ else if(a==="dl"){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([x.c],{type:"text/plain"}));l.download="code."+(EXT[x.l]||"txt");l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1e3)}
+ else if(a==="tab"){const p=b.dataset.t==="prev";bx.querySelectorAll(".tabs button").forEach(t=>t.classList.toggle("on",t===b));pre.hidden=p;pv.hidden=!p;
+  if(p&&!pv.querySelector("iframe")){const f=document.createElement("iframe");f.sandbox="allow-scripts allow-forms allow-modals allow-popups";f.title="Preview";f.srcdoc=doc(x);pv.append(f)}}
+ else if(a==="dev"){bx.querySelectorAll("[data-act=dev]").forEach(t=>t.classList.toggle("on",t===b));pv.classList.toggle("m",b.dataset.d==="m")}
+ else if(a==="reload"){const f=pv.querySelector("iframe");if(f)f.srcdoc=doc(x)}
+ else if(a==="open"){const u=URL.createObjectURL(new Blob([doc(x)],{type:"text/html"}));window.open(u,"_blank");setTimeout(()=>URL.revokeObjectURL(u),6e4)}});
+add("bot",md("Hi! I'm **Chat**. I think right here on your device, no server involved.\n\n- Paste or write **code** and I'll review it\n- Ask me to **build** things (todo app, calculator, clock) and preview them live\n- Math, units, capitals, jokes, in English or العربية")+'<div class="chips"><button data-act="chip">Build a todo app</button><button data-act="chip">اعمل لي آلة حاسبة</button><button data-act="chip">Write a prime checker in Python</button><button data-act="chip">Tell me a joke</button></div>',false);
+fit();
+</script>
+</body>
+</html>
